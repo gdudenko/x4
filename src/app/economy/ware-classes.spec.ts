@@ -81,7 +81,7 @@ describe('Economy classes', () => {
 		).rows();
 	}
 
-	it('marks mined and building wares and diagnoses them from the market alone', () => {
+	it('marks mined wares and diagnoses them from the market alone; building wares now use the capacity too', () => {
 		const find = (id: string) => rows().find((x) => x.ware === id)!;
 		expect(find('ore')).toMatchObject({
 			mined: true,
@@ -92,8 +92,8 @@ describe('Economy classes', () => {
 		expect(find('claytronics')).toMatchObject({
 			mined: false,
 			building: true,
-			marketBased: true,
-			diagnosis: { kind: 'glut', severity: 'moderate', marketOnly: true },
+			marketBased: false,
+			diagnosis: { kind: 'glut', severity: 'moderate', marketOnly: false },
 		});
 		// net 0 and a high price: a tight market, but not a shortage
 		expect(find('foodrations')).toMatchObject({

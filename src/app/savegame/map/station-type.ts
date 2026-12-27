@@ -39,6 +39,9 @@ export class StationTypes {
 		if (station.state === 'wreck') {
 			return 'other';
 		}
+		if (station.macro.startsWith('buildstorage')) {
+			return 'buildstorage';
+		}
 		if (station.macro.includes('piratebase')) {
 			return 'piratebase';
 		}

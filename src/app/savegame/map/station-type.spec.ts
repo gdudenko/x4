@@ -18,10 +18,11 @@ function station(macro: string, modules: string[] = [], extra: Partial<SaveStati
 }
 
 describe('StationTypes', () => {
-	it('recognises pirate bases and trading stations by macro', () => {
+	it('recognises pirate bases, trading stations and build storages by macro', () => {
 		expect(types.of(station('station_gen_piratebase_01'))).toBe('piratebase');
 		expect(types.of(station('station_pir_piratebase_02', ['prod_gen_energycells']))).toBe('piratebase');
 		expect(types.of(station('station_par_tradestation_01'))).toBe('tradestation');
+		expect(types.of(station('buildstorage_gen_base_01'))).toBe('buildstorage');
 	});
 
 	it('recognises ship build modules', () => {

@@ -1,8 +1,13 @@
-import type { SaveMap } from '../savegame/map/save-map-model';
+import { MacroId } from '../core/macro-id';
+import type { SaveMap, SaveStation } from '../savegame/map/save-map-model';
+import { StationTypes } from '../savegame/map/station-type';
 import type { Sector } from '../shared/services/model/model';
+import { EquipmentService } from '../shared/services/equipment.service';
 import type { ModuleService } from '../shared/services/module.service';
+import { ShipService } from '../shared/services/ship.service';
 import type { WareService } from '../shared/services/ware.service';
-import type { EconomyScope, StationFlows, WareEconomy, WareStationFlow } from './economy-model';
+import { ConstructionFlowCalculator } from './construction-flow';
+import type { EconomyScope, StationFlow, StationFlows, WareEconomy, WareStationFlow } from './economy-model';
 import { EconomyScopes } from './economy-scope';
 import type { SectorBalance } from './sector-balance';
 import { SectorGraph } from './sector-graph';
@@ -17,23 +22,76 @@ export class Economy {
 	private byWare?: Map<string, WareStationFlow[]>;
 	private readonly balanced = new Map<string, Map<string, SectorBalance>>();
 
+	private readonly stationTypes: StationTypes;
+
 	constructor(
 		map: SaveMap,
 		private readonly wares: WareService,
 		modules: ModuleService,
 		sectors: readonly Sector[],
 		/** wares needed to build ships and station modules, see `WareClasses.buildingMaterials` */
-		private readonly building: BuildingMaterials = WareClasses.NO_BUILDING
+		private readonly building: BuildingMaterials = WareClasses.NO_BUILDING,
+		ships: ShipService = new ShipService(),
+		equipment: EquipmentService = new EquipmentService(),
+		/** the earlier save of the profile, for the observed construction rate between it and this save */
+		history?: { since: number; until: number; stations: readonly SaveStation[] }
 	) {
 		const known = new Set(map.sectors.map((x) => x.id));
 		const inSave = sectors.filter((x) => known.has(x.id));
 		this.graph = new SectorGraph(inSave);
-		this.stations = new StationFlowCalculator(wares, modules, sectors).all(map.stations);
+		const byMacro = new Map(
+			modules.getEntities().map((module) => [
+				MacroId.of(module.macro),
+				{ type: module.type, macro: module.macro, product: (module.product ?? []).map((x) => x.id) },
+			])
+		);
+		this.stationTypes = new StationTypes((id) => byMacro.get(id));
+		const flows = new StationFlowCalculator(wares, modules, sectors);
+		const construction = new ConstructionFlowCalculator(wares, modules, ships, equipment);
+		const observed =
+			history && map.stations.length
+				? construction.observed(map.stations, history.stations, history.until - history.since)
+				: undefined;
+		this.stations = map.stations.flatMap((station) => {
+			const byWare = new Map<string, StationFlow>();
+			const flow = (ware: string) => {
+				let item = byWare.get(ware);
+				if (!item) {
+					item = { ware, produced: 0, consumed: 0 };
+					byWare.set(ware, item);
+				}
+				return item;
+			};
+			if (!station.state) {
+				for (const item of flows.flows(station)) {
+					const target = flow(item.ware);
+					target.produced += item.produced;
+					target.consumed += item.consumed;
+				}
+			}
+			for (const item of construction.flows(station)) {
+				const target = flow(item.ware);
+				target.consumed += item.built;
+				target.built = (target.built ?? 0) + item.built;
+			}
+			for (const [ware, amount] of observed?.get(station.code) ?? []) {
+				if (amount > 0) {
+					flow(ware).builtObserved = amount;
+				}
+			}
+			const list = [...byWare.values()].filter((x) => x.produced !== 0 || x.consumed !== 0 || x.builtObserved);
+			return list.length || station.offers?.length ? [{ station, flows: list }] : [];
+		});
 	}
 
 	/** The stations of a scope. */
 	stationsIn(scope: EconomyScope): StationFlows[] {
-		return EconomyScopes.stations(this.stations, scope, this.graph);
+		return EconomyScopes.stations(this.stations, scope, this.graph, (station) => this.stationType(station));
+	}
+
+	/** The type of a station of the save, from its macro and modules. */
+	stationType(station: SaveStation): string {
+		return this.stationTypes.of(station);
 	}
 
 	/** One row per ware for a scope. */
@@ -60,7 +118,11 @@ export class Economy {
 		let result = this.balanced.get(key);
 		if (!result) {
 			const stations = new Set(
-				this.stationsIn({ faction: scope.faction, includePlayer: scope.includePlayer }).map((x) => x.station)
+				this.stationsIn({
+					faction: scope.faction,
+					includePlayer: scope.includePlayer,
+					stationTypes: scope.stationTypes,
+				}).map((x) => x.station)
 			);
 			const own = new Map<string, SectorBalance>();
 			for (const x of (this.stationsByWare().get(ware) ?? []).filter((y) => stations.has(y.station))) {
@@ -109,7 +171,7 @@ export class Economy {
 	}
 
 	private key(ware: string, jumps: number, scope: EconomyScope): string {
-		return `${ware}|${jumps}|${scope.faction ?? ''}|${scope.includePlayer !== false}`;
+		return `${ware}|${jumps}|${scope.faction ?? ''}|${scope.includePlayer !== false}|${(scope.stationTypes ?? []).join(',')}`;
 	}
 
 	private classOf(ware: string): WareClass {

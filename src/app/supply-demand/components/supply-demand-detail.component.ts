@@ -38,6 +38,8 @@ export class SupplyDemandDetailComponent {
 	});
 	protected readonly producers = computed<WareStationFlow[]>(() => SupplyDemandDetail.producers(this.flows()));
 	protected readonly consumers = computed<WareStationFlow[]>(() => SupplyDemandDetail.consumers(this.flows()));
+	protected readonly stationType = (station: Parameters<SupplyDemandStore['stationTypeOf']>[0]) =>
+		this.store.stationType(this.store.stationTypeOf(station));
 
 	/** The inputs of the ware's main recipe, with their net in the scope (the centre and its jumps, else all). */
 	protected readonly inputs = computed<InputSupply[]>(() => {

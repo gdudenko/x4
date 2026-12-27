@@ -5,6 +5,7 @@ import { TradeRouteLookups, TradeRouteQuery } from './trade-route-query';
 const LOOKUPS: TradeRouteLookups = {
 	ship: (id) => id === 'hauler' || id === 'own-0x1',
 	ware: (id) => id === 'energycells',
+	faction: (id) => id === 'argon' || id === 'teladi',
 	sectorName: (id) => (id === 'ap' ? 'Argon Prime' : undefined),
 	sectorId: (name) => (name === 'Argon Prime' ? 'ap' : undefined),
 };
@@ -29,6 +30,14 @@ describe('TradeRouteQuery', () => {
 
 	it('reads the old link that turned player-only offers off', () => {
 		expect(read({ shady: '0' }).playerOnly).toBe(false);
+	});
+
+	it('reads and writes only construction demand with building=1', () => {
+		expect(read({}).constructionOnly).toBe(false);
+		expect(read({ building: '1' }).constructionOnly).toBe(true);
+		const model = { ...TradeRouteQuery.DEFAULTS, constructionOnly: true };
+		expect(TradeRouteQuery.write(model, LOOKUPS)['building']).toBe('1');
+		expect(TradeRouteQuery.write(TradeRouteQuery.DEFAULTS, LOOKUPS)['building']).toBeNull();
 	});
 
 	it('keeps an own ship without the custom numbers', () => {

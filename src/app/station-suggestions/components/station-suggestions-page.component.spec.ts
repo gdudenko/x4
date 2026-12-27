@@ -80,10 +80,10 @@ describe('StationSuggestionsPageComponent', () => {
 		const rows = store.rows();
 		expect(rows.map((x) => x.ware)).toContain('energycells');
 		expect(rows[0].sector).toBe(ARGON_PRIME);
-		// energy cells also go into ship and station building, so they are marked like the building-only wares
+		// construction demand is counted now, so building wares are not excluded or marked
 		const cells = rows.find((x) => x.ware === 'energycells')!;
-		expect(cells.building).toBe(true);
-		expect(cells.name.endsWith('*')).toBe(true);
+		expect(cells.building).toBe(false);
+		expect(cells.name.endsWith('*')).toBe(false);
 		const headers = [...element.querySelectorAll('th')].map((x) => x.textContent?.trim() ?? '');
 		expect(headers.some((x) => x.includes('Expected Cr/h'))).toBe(true);
 		expect(headers.some((x) => x.includes('Modules to build'))).toBe(true);

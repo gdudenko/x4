@@ -24,6 +24,7 @@ export const STATION_TYPES = [
 	{ id: 'tradestation', label: $localize`Trading station`, icon: 'arrow-left-right', color: '#e879f9' },
 	{ id: 'defence', label: $localize`Defence station`, icon: 'shield', color: '#f87171' },
 	{ id: 'piratebase', label: $localize`Pirate base`, icon: 'skull', color: '#fb923c' },
+	{ id: 'buildstorage', label: $localize`Build storage`, icon: 'circle', color: '#8b5cf6' },
 	{ id: 'factory', label: $localize`Factory`, icon: 'factory', color: '#94a3b8' },
 	{ id: 'other', label: $localize`Other station`, icon: 'circle', color: '#64748b' },
 ] as const;

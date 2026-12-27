@@ -1,5 +1,6 @@
 import type { SaveOffer, SaveRelations, SaveStation } from '../savegame/map/save-map-model';
 import {
+	TradeFilters,
 	TradeInput,
 	TradeRoute,
 	TradeRouteResult,
@@ -36,8 +37,11 @@ export class TradeRouteFinder {
 				TradeRouteFinder.pair(input, travel, owners, ware, offers, seller, routes);
 			}
 		}
-		routes.sort((a, b) => b.profitPerMinute - a.profitPerMinute);
-		const ranked = input.filters.bestPerOffer ? TradeRouteGrouping.bestPerOffer(routes) : routes;
+		const usable = input.filters.constructionOnly
+			? routes.filter((x) => (x.buyerBuilt ?? 0) > 0)
+			: routes;
+		usable.sort((a, b) => b.profitPerMinute - a.profitPerMinute);
+		const ranked = input.filters.bestPerOffer ? TradeRouteGrouping.bestPerOffer(usable) : usable;
 		return { routes: ranked.slice(0, TradeRules.MAX_ROWS), total: ranked.length };
 	}
 
@@ -57,12 +61,16 @@ export class TradeRouteFinder {
 			if (station.state || (filters.hideHostile && TradeRouteFinder.isHostile(station.owner, input.relations))) {
 				continue;
 			}
+			const type = input.stationType?.(station);
 			for (const offer of station.offers ?? []) {
 				if (
 					offer.amount <= 0 ||
 					(filters.ware && offer.ware !== filters.ware) ||
 					(offer.playerOnly && !filters.playerOnly)
 				) {
+					continue;
+				}
+				if (!TradeRouteFinder.stationCounts(station, type, offer.sell, filters)) {
 					continue;
 				}
 				let offers = wares.get(offer.ware);
@@ -82,6 +90,24 @@ export class TradeRouteFinder {
 			}
 		}
 		return result;
+	}
+
+	/** Whether a station counts as a seller (sell offer) or a buyer (buy offer) for the faction and type filters. */
+	private static stationCounts(
+		station: SaveStation,
+		type: string | undefined,
+		sell: boolean,
+		filters: TradeFilters
+	): boolean {
+		const factions = sell ? filters.sellerFactions : filters.buyerFactions;
+		if (factions?.length && !factions.includes(station.owner)) {
+			return false;
+		}
+		const types = sell ? filters.sellerTypes : filters.buyerTypes;
+		if (types?.length && (!type || !types.includes(type))) {
+			return false;
+		}
+		return true;
 	}
 
 	/** null when the ware is unknown or doesn't fit the ship's hold */
@@ -154,6 +180,7 @@ export class TradeRouteFinder {
 				thin: units < minHold,
 				playerOnly: !!(seller.offer.playerOnly || buyer.offer.playerOnly),
 				illegalSectors,
+				buyerBuilt: input.built?.(buyer.station, ware) ?? 0,
 			});
 		}
 	}

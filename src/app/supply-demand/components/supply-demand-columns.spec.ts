@@ -11,6 +11,7 @@ describe('SupplyDemandColumns', () => {
 			group: '',
 			produced: 200,
 			consumed: 100,
+			built: 0,
 			net: 100,
 			balance: 0.5,
 			value: 1000,
@@ -29,13 +30,13 @@ describe('SupplyDemandColumns', () => {
 	}
 	const column = (key: string) => SupplyDemandColumns.all().find((x) => x.key === key)!;
 
-	it('marks the capacity value and balance of building materials', () => {
+	it('marks the capacity value and balance of building materials and notes that building is included', () => {
 		for (const key of ['value', 'balance', 'net']) {
 			expect(column(key).display!(row())).not.toContain('*');
 			expect(column(key).display!(row({ building: true }))).toContain('*');
 			expect(column(key).display!(row({ partlyBuilding: true }))).toContain('*');
-			expect(column(key).title!(row({ building: true }))).toContain('Excludes ship and station building');
-			expect(column(key).title!(row({ partlyBuilding: true }))).toContain('real demand is higher');
+			expect(column(key).title!(row({ building: true }))).toContain('Includes ship and station building demand');
+			expect(column(key).title!(row({ partlyBuilding: true }))).toContain('construction demand is included');
 		}
 	});
 });

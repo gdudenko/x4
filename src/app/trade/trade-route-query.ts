@@ -1,5 +1,6 @@
 import type { ParamMap, Params } from '@angular/router';
 import { NumberRange, QueryParams } from '../shared/services/query-params';
+import { STATION_TYPES } from '../shared/services/constants';
 import { TradeShips } from './trade-ships';
 
 /** The filter form of the trade routes page. */
@@ -20,8 +21,18 @@ export interface TradeRoutesModel {
 	playerOnly: boolean;
 	/** only the best route of every sell offer */
 	bestPerOffer: boolean;
+	/** only routes whose buyer needs the ware for construction */
+	constructionOnly: boolean;
 	/** `show` marks the illegal routes, `hide` leaves them out */
 	illegal: string;
+	/** seller faction id; empty for any */
+	sellerFaction: string;
+	/** buyer faction id; empty for any */
+	buyerFaction: string;
+	/** seller station type ids, comma separated; empty for any */
+	sellerTypes: string;
+	/** buyer station type ids, comma separated; empty for any */
+	buyerTypes: string;
 }
 
 /** What the URL values are checked against. */
@@ -32,6 +43,7 @@ export interface TradeRouteLookups {
 	/** the id of a sector name, undefined when unknown */
 	sectorId(name: string): string | undefined;
 	ware(id: string): boolean;
+	faction(id: string): boolean;
 }
 
 /** Reads the trade routes filters from the URL query params and writes them back, leaving the defaults out. */
@@ -51,7 +63,12 @@ export class TradeRouteQuery {
 		// shady offers are few, single deals; on by default they crowded the top of the list
 		playerOnly: false,
 		bestPerOffer: true,
+		constructionOnly: false,
 		illegal: 'show',
+		sellerFaction: '',
+		buyerFaction: '',
+		sellerTypes: '',
+		buyerTypes: '',
 	};
 	/** the values each number accepts */
 	static readonly RANGES = {
@@ -82,8 +99,21 @@ export class TradeRouteQuery {
 			// before the default changed, `shady=0` turned them off: such links still do
 			playerOnly: params.get('shady') === '1',
 			bestPerOffer: params.get('best') !== '0',
+			constructionOnly: params.get('building') === '1',
 			illegal: params.get('illegal') === 'hide' ? 'hide' : defaults.illegal,
+			sellerFaction: QueryParams.known(params, 'sellerFaction', lookups.faction, defaults.sellerFaction),
+			buyerFaction: QueryParams.known(params, 'buyerFaction', lookups.faction, defaults.buyerFaction),
+			sellerTypes: TradeRouteQuery.types(params.get('sellerTypes')),
+			buyerTypes: TradeRouteQuery.types(params.get('buyerTypes')),
 		};
+	}
+
+	/** Reads a comma separated list of station type ids, keeping known ones only, in the canonical order. */
+	static types(value: string | null | undefined): string {
+		const ids = new Set((value ?? '').split(',').filter(Boolean));
+		return STATION_TYPES.filter((x) => ids.has(x.id))
+			.map((x) => x.id)
+			.join(',');
 	}
 
 	/** Every filter param, null for a default (so a merge removes it). */
@@ -105,7 +135,12 @@ export class TradeRouteQuery {
 			hostile: model.hideHostile ? null : '1',
 			shady: model.playerOnly ? '1' : null,
 			best: model.bestPerOffer ? null : '0',
+			building: model.constructionOnly ? '1' : null,
 			illegal: value('illegal'),
+			sellerFaction: value('sellerFaction'),
+			buyerFaction: value('buyerFaction'),
+			sellerTypes: value('sellerTypes'),
+			buyerTypes: value('buyerTypes'),
 		};
 	}
 

@@ -85,6 +85,14 @@ const entities = {
       priority: 4,
       tier: 2,
   },
+  condensate: {
+      id: 'condensate',
+      name: 'Condensate',
+      factoryName: 'Condensate Extraction Factory',
+      icon: 'be_upgrade_refined',
+      priority: 12,
+  },
+
 };
 
 export const WareGroups = {
@@ -101,6 +109,7 @@ export const WareGroups = {
     entities.refined,
     entities.shiptech,
     entities.water,
+    entities.condensate,
   ]
 };
 

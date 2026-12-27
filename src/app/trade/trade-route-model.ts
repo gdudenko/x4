@@ -35,6 +35,16 @@ export interface TradeFilters {
 	hideIllegal: boolean;
 	/** keep only the best route of every sell offer (the others are counted in `otherBuyers`) */
 	bestPerOffer?: boolean;
+	/** keep only routes whose buyer needs the ware for construction */
+	constructionOnly?: boolean;
+	/** only sellers of these factions; all when empty or absent */
+	sellerFactions?: readonly string[];
+	/** only buyers of these factions; all when empty or absent */
+	buyerFactions?: readonly string[];
+	/** only sellers of these station types; all when empty or absent */
+	sellerTypes?: readonly string[];
+	/** only buyers of these station types; all when empty or absent */
+	buyerTypes?: readonly string[];
 }
 
 export interface TradeInput {
@@ -44,6 +54,10 @@ export interface TradeInput {
 	ware(id: string): TradeWareInfo | undefined;
 	ship: TradeShipSpec;
 	filters: TradeFilters;
+	/** station type id lookup, for the station type filters */
+	stationType?(station: SaveStation): string;
+	/** construction demand per hour of a station for a ware, for the construction column and marker */
+	built?(station: SaveStation, ware: string): number | undefined;
 }
 
 export interface TradeRoute {
@@ -73,6 +87,8 @@ export interface TradeRoute {
 	illegalSectors: string[];
 	/** with `bestPerOffer`: how many routes to other buyers of the same offer were left out */
 	otherBuyers?: number;
+	/** buyer's construction demand for the ware, per hour; 0 when it builds nothing with it */
+	buyerBuilt?: number;
 }
 
 export interface TradeRouteResult {

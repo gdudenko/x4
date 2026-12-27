@@ -20,7 +20,7 @@ const TRUE_SIGHT = 'cluster_12_sector001';
 describe('TradeRoutesPageComponent', () => {
 	beforeEach(() => localStorage.clear());
 
-	const station = (code: string, sector: string, offers: SaveOffer[]): SaveStation => ({
+	const station = (code: string, sector: string, offers: SaveOffer[], extra: Partial<SaveStation> = {}): SaveStation => ({
 		code,
 		macro: 'station_gen_factory_01',
 		owner: 'argon',
@@ -30,6 +30,7 @@ describe('TradeRoutesPageComponent', () => {
 		known: true,
 		modules: [],
 		offers,
+		...extra,
 	});
 	const STATIONS = [
 		station('SEL-1', ARGON_PRIME, [{ ware: 'energycells', sell: true, price: 10, amount: 5000 }]),
@@ -279,6 +280,58 @@ describe('TradeRoutesPageComponent', () => {
 			expect(list.textContent).toContain('Ship models');
 			expect(list.textContent).not.toContain('Your ships');
 		});
+	});
+
+	it('explains shipyard/dock sellers and moves them to buyers', async () => {
+		const shipyard = station('SHIP-1', SECOND_CONTACT, [{ ware: 'energycells', sell: false, price: 20, amount: 5000 }], {
+			modules: ['buildmodule_arg_ships_l'],
+			builds: [
+				{ type: 'buildship', state: 'waiting', macro: 'ship_arg_s_fighter_01_a', equipment: [] },
+			],
+		});
+		const map: SaveMap = { ...MAP, stations: [STATIONS[0], shipyard] };
+		const { element, router, store, settle } = await setup('/trade-routes?sellerTypes=shipyard', { map, relations: {} });
+		expect(store.result().total).toBe(0);
+		expect(element.textContent).toContain('Shipyards and docks have no sell offers: they buy materials for construction.');
+		const button = [...element.querySelectorAll('button')].find((x) =>
+			x.textContent?.includes('Show their construction demand')
+		);
+		expect(button).toBeTruthy();
+		button!.click();
+		await settle();
+		const params = new URLSearchParams(router.url.split('?')[1]);
+		expect(params.get('sellerTypes')).toBeNull();
+		expect(params.get('buyerTypes')).toBe('shipyard');
+		expect(store.result().routes.map((x) => x.key)).toEqual(['SEL-1~SHIP-1~energycells']);
+		element.querySelector<HTMLInputElement>('#trade-building')!.click();
+		await settle();
+		expect(new URLSearchParams(router.url.split('?')[1]).get('building')).toBe('1');
+	});
+
+	it('shows shipyard and dock construction demand from the default view', async () => {
+		const shipyard = station('SHIP-1', SECOND_CONTACT, [{ ware: 'energycells', sell: false, price: 20, amount: 5000 }], {
+			modules: ['buildmodule_arg_ships_l'],
+			builds: [
+				{ type: 'buildship', state: 'waiting', macro: 'ship_arg_s_fighter_01_a', equipment: [] },
+			],
+		});
+		const map: SaveMap = { ...MAP, stations: [STATIONS[0], shipyard] };
+		const { element, router, store, settle } = await setup('/trade-routes', { map, relations: {} });
+		const button = element.querySelector<HTMLButtonElement>('#trade-shipyard-demand');
+		expect(button).not.toBeNull();
+		button!.click();
+		await settle();
+		const params = new URLSearchParams(router.url.split('?')[1]);
+		expect(params.get('buyerTypes')).toBe('shipyard,wharf');
+		expect(params.get('building')).toBe('1');
+		expect(element.querySelector('#trade-shipyard-demand')).toBeNull();
+		const route = store.result().routes.find((x) => x.buyer.code === 'SHIP-1');
+		expect(route).toBeTruthy();
+		expect(route!.buyerBuilt).toBeGreaterThan(0);
+		const shipyardRow = store.rows().find((x) => x.route.buyer.code === 'SHIP-1')!;
+		const row = [...element.querySelectorAll('tbody tr')].find((x) => x.textContent?.includes(shipyardRow.buyer));
+		expect(row).toBeTruthy();
+		expect(row!.textContent).not.toContain('—');
 	});
 
 	describe('best sell per buy station', () => {

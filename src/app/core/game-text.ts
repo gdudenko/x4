@@ -17,6 +17,7 @@ export const GAME_LANGUAGES: readonly GameLanguage[] = [
 	{ code: 'it', name: 'Italiano', flag: 'it' },
 	{ code: 'pl', name: 'Polski', flag: 'pl' },
 	{ code: 'pt-BR', name: 'Português (Brasil)', flag: 'br' },
+	{ code: 'ru', name: 'Русский', flag: 'ru' },
 	{ code: 'tr', name: 'Türkçe', flag: 'tr' },
 	{ code: 'ja', name: '日本語', flag: 'jp' },
 	{ code: 'ko', name: '한국어', flag: 'kr' },
@@ -66,7 +67,7 @@ export class GameText {
 
 	/** Stores the language and reloads the page, as the texts are swapped when the data loads. */
 	static setLanguage(code: string) {
-		LocalStorage.write(GameText.STORAGE_KEY, code === 'en' ? undefined : code);
+		LocalStorage.write(GameText.STORAGE_KEY, code);
 		location.reload();
 	}
 

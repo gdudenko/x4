@@ -42,7 +42,32 @@ export interface SaveStation {
 	offers?: SaveOffer[];
 	/** workers by race id */
 	workforce?: Record<string, number>;
+	/** ship and station module builds in progress or queued at this station */
+	builds?: SaveBuildOrder[];
 }
+
+/** Whether a build order is being worked on or waits in the queue. */
+export type SaveBuildState = 'building' | 'waiting';
+
+/** A ship build order of a shipyard, wharf or equipment dock. */
+export interface SaveShipBuild {
+	type: 'buildship';
+	state: SaveBuildState;
+	/** ship id: macro lowercased without _macro */
+	macro: string;
+	/** installed equipment ids (macros lowercased without _macro), with duplicates */
+	equipment?: string[];
+}
+
+/** Station module build order: the modules of `sequence/entry` in build order. */
+export interface SaveModuleBuild {
+	type: 'expand';
+	state: SaveBuildState;
+	/** module ids: macros lowercased without _macro */
+	modules: string[];
+}
+
+export type SaveBuildOrder = SaveShipBuild | SaveModuleBuild;
 
 /** sector id -> player ship counts [xs, s, m, l, xl] */
 export type ShipCounts = Record<string, [number, number, number, number, number]>;

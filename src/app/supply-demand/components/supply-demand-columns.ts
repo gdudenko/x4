@@ -37,8 +37,10 @@ export class SupplyDemandColumns {
 
 	/** Mined wares have no capacity numbers; the table says so in a title. */
 	private static readonly MINING = $localize`Mining is not counted`;
-	private static readonly BUILDING = $localize`Excludes ship and station building`;
-	private static readonly PARTLY_BUILDING = $localize`Also used to build ships and stations; real demand is higher`;
+	private static readonly BUILDING = $localize`Includes ship and station building demand from the current orders`;
+	private static readonly PARTLY_BUILDING = $localize`Also used to build ships and stations; their current construction demand is included`;
+	private static readonly CONSTRUCTION = $localize`Wares per hour needed by the ship and station module build orders of the save; included in Consumed/h and Net/h`;
+	private static readonly CONSTRUCTION_OBSERVED = $localize`Wares per hour used by builds completed between the previous save of this profile and this save`;
 	private static readonly BALANCE = $localize`Net as a share of the larger of produced and consumed: how much of the demand is unmet, or of the output unused`;
 
 	static all(): GridColumn<SupplyDemandRow>[] {
@@ -47,6 +49,26 @@ export class SupplyDemandColumns {
 			{ key: 'name', caption: $localize`Ware`, hideable: false, link: (x) => ['/wares', x.ware] },
 			SupplyDemandColumns.capacity('produced', $localize`Produced/h`, PER_HOUR, true),
 			SupplyDemandColumns.capacity('consumed', $localize`Consumed/h`, PER_HOUR, false),
+			{
+				key: 'built',
+				caption: $localize`Construction/h`,
+				type: 'number',
+				format: PER_HOUR,
+				group: SupplyDemandColumns.CAPACITY,
+				value: (x) => x.built,
+				display: (x) => NumberFormats.format(x.built, PER_HOUR),
+				title: () => SupplyDemandColumns.CONSTRUCTION,
+			},
+			{
+				key: 'builtObserved',
+				caption: $localize`Construction (observed)/h`,
+				type: 'number',
+				format: PER_HOUR,
+				group: SupplyDemandColumns.CAPACITY,
+				value: (x) => x.builtObserved,
+				display: (x) => (x.builtObserved === undefined ? SupplyDemandColumns.DASH : NumberFormats.format(x.builtObserved, PER_HOUR)),
+				title: () => SupplyDemandColumns.CONSTRUCTION_OBSERVED,
+			},
 			SupplyDemandColumns.capacity('net', $localize`Net/h`, NET, true),
 			SupplyDemandColumns.balance(),
 			{

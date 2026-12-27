@@ -56,6 +56,69 @@
 		</label>
 	}
 </div>
+<div class="mt-3 grid gap-3 sm:grid-cols-2">
+	<app-option-select
+		class="text-sm"
+		inputId="trade-seller-faction"
+		i18n-label
+		label="Buy from faction"
+		i18n-allLabel
+		allLabel="Any faction"
+		[options]="store.factions()"
+		[formField]="form.sellerFaction"
+	/>
+	<app-option-select
+		class="text-sm"
+		inputId="trade-buyer-faction"
+		i18n-label
+		label="Sell to faction"
+		i18n-allLabel
+		allLabel="Any faction"
+		[options]="store.factions()"
+		[formField]="form.buyerFaction"
+	/>
+</div>
+<div class="mt-3 grid gap-3 lg:grid-cols-2">
+	<fieldset class="text-sm">
+		<legend class="mb-1 text-fg-muted" i18n>Sell to station types (buyers)</legend>
+		<div class="flex flex-wrap gap-1.5">
+			@for (type of store.stationTypeList; track type.id) {
+				<button
+					type="button"
+					class="btn btn-secondary px-2 py-0.5 text-xs"
+					[class.bg-primary]="store.selectedBuyerTypes().has(type.id)"
+					[class.text-white]="store.selectedBuyerTypes().has(type.id)"
+					[attr.aria-pressed]="store.selectedBuyerTypes().has(type.id)"
+					[attr.data-buyer-type]="type.id"
+					(click)="store.toggleType('buyer', type.id)"
+				>
+					{{ type.name }}
+				</button>
+			}
+		</div>
+	</fieldset>
+	<fieldset class="text-sm">
+		<legend class="mb-1 text-fg-muted" i18n>Buy from station types (sellers)</legend>
+		<div class="flex flex-wrap gap-1.5">
+			@for (type of store.stationTypeList; track type.id) {
+				<button
+					type="button"
+					class="btn btn-secondary px-2 py-0.5 text-xs"
+					[class.bg-primary]="store.selectedSellerTypes().has(type.id)"
+					[class.text-white]="store.selectedSellerTypes().has(type.id)"
+					[attr.aria-pressed]="store.selectedSellerTypes().has(type.id)"
+					[attr.data-seller-type]="type.id"
+					(click)="store.toggleType('seller', type.id)"
+				>
+					{{ type.name }}
+				</button>
+			}
+		</div>
+	</fieldset>
+</div>
+<p class="mt-2 text-xs text-fg-muted" i18n>
+	Shipyards and docks buy materials for their build orders: pick them under “Sell to station types (buyers)”.
+</p>
 <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
 	<label class="flex items-center gap-2">
 		<input id="trade-hostile" type="checkbox" [formField]="form.hideHostile" />
@@ -74,6 +137,10 @@
 	</label>
 	<label class="flex items-center gap-2" title="Untick to list every station that buys the offer" i18n-title>
 		<input id="trade-best" type="checkbox" [formField]="form.bestPerOffer" />
-		<ng-container i18n>Best sell per buy station</ng-container>
+		<ng-container i18n>Best buyer per sell offer</ng-container>
+	</label>
+	<label class="flex items-center gap-2" title="Buyers that need materials for their current ship or station build orders" i18n-title>
+		<input id="trade-building" type="checkbox" [formField]="form.constructionOnly" />
+		<ng-container i18n>Only construction demand</ng-container>
 	</label>
 </div>

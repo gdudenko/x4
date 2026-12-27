@@ -9,8 +9,11 @@ import { SaveStationNames } from '../map/save/save-station-names';
 import { ActiveSave } from '../savegame/active-save';
 import type { SaveStation } from '../savegame/map/save-map-model';
 import { FactionService } from '../shared/services/faction.service';
+import { EquipmentService } from '../shared/services/equipment.service';
 import { FilterLookups } from '../shared/services/filter-lookups';
 import { ModuleService } from '../shared/services/module.service';
+import { ShipService } from '../shared/services/ship.service';
+import { STATION_TYPES } from '../shared/services/constants';
 import { SectorService } from '../shared/services/universe.service';
 import type { WareGroup } from '../shared/services/model/model';
 import { WareService } from '../shared/services/ware.service';
@@ -30,6 +33,8 @@ export class SupplyDemandStore {
 	private readonly sectorService = inject(SectorService);
 	private readonly wareService = inject(WareService);
 	private readonly moduleService = inject(ModuleService);
+	private readonly shipService = inject(ShipService);
+	private readonly equipmentService = inject(EquipmentService);
 	private readonly factionService = inject(FactionService);
 	private readonly stationNames = inject(SaveStationNames);
 
@@ -58,10 +63,44 @@ export class SupplyDemandStore {
 					this.wareService,
 					this.moduleService,
 					this.sectorService.getEntities(),
-					WareClasses.GAME_BUILDING
+					WareClasses.GAME_BUILDING,
+					this.shipService,
+					this.equipmentService,
+					this.history()
 				)
 			: undefined;
 	});
+	/** The earlier save of the same playthrough, when the profile has one saved before this save. */
+	private history() {
+		const current = this.save();
+		const previous = this.activeSave.previous?.();
+		if (!current || !previous || previous.info.gameTime >= current.info.gameTime) {
+			return undefined;
+		}
+		const old = previous.data?.['map'] as { stations?: SaveStation[] } | undefined;
+		return old?.stations
+			? { since: previous.info.gameTime, until: current.info.gameTime, stations: old.stations }
+			: undefined;
+	}
+	/** Station types the filters offer. */
+	readonly stationTypes = STATION_TYPES.map((x) => ({ id: x.id, name: x.label }));
+	/** Station types picked in the filter. */
+	readonly selectedTypes = computed(() => new Set(SupplyDemandQuery.types(this.filterModel().types).split(',').filter(Boolean)));
+	toggleType(id: string): void {
+		const selected = new Set(this.selectedTypes());
+		if (selected.has(id)) {
+			selected.delete(id);
+		} else {
+			selected.add(id);
+		}
+		this.model.update((x) => ({ ...x, types: SupplyDemandQuery.types([...selected].join(',')) }));
+	}
+	stationType(id: string): string {
+		return STATION_TYPES.find((x) => x.id === id)?.label ?? id;
+	}
+	stationTypeOf(station: SaveStation): string {
+		return this.economy()?.stationType(station) ?? 'other';
+	}
 	/** The ware groups of the wares in the save, in the order of the ware lists. */
 	readonly groups = computed(() => {
 		const seen = new Map<string, WareGroup>();
@@ -124,6 +163,7 @@ export class SupplyDemandStore {
 				centre,
 				jumps: centre ? model.jumps : undefined,
 				includePlayer: model.player,
+				stationTypes: SupplyDemandQuery.types(model.types).split(',').filter(Boolean),
 			};
 		},
 		{ equal: SupplyDemandStore.sameScope }
@@ -182,7 +222,8 @@ export class SupplyDemandStore {
 			a.faction === b.faction &&
 			a.centre === b.centre &&
 			a.jumps === b.jumps &&
-			a.includePlayer === b.includePlayer
+			a.includePlayer === b.includePlayer &&
+			(a.stationTypes ?? []).join(',') === (b.stationTypes ?? []).join(',')
 		);
 	}
 

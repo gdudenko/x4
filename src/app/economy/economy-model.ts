@@ -6,6 +6,10 @@ export interface StationFlow {
 	ware: string;
 	produced: number;
 	consumed: number;
+	/** part of consumed used by the ship and station module build orders, per hour */
+	built?: number;
+	/** part of consumed measured from the orders completed since the previous save of the profile, per hour */
+	builtObserved?: number;
 }
 
 /** The hourly flows of one station of the save. */
@@ -24,6 +28,8 @@ export interface EconomyScope {
 	jumps?: number;
 	/** player-owned stations count unless false */
 	includePlayer?: boolean;
+	/** only stations of these types count; all types when empty or absent */
+	stationTypes?: readonly string[];
 }
 
 /** Offers of the stations in scope for one ware, as of the save time. */
@@ -43,6 +49,10 @@ export interface WareEconomy extends WareMarket {
 	ware: string;
 	produced: number;
 	consumed: number;
+	/** consumed by the ship and station module build orders of the save, per hour */
+	built: number;
+	/** consumed by builds completed between the previous save of the profile and this one, per hour; undefined without an earlier save */
+	builtObserved?: number;
 	/** produced - consumed per hour */
 	net: number;
 	/** net / max(produced, consumed), -1..1: how much of the demand is unmet, or of the output unused */
@@ -67,4 +77,8 @@ export interface WareStationFlow {
 	station: SaveStation;
 	produced: number;
 	consumed: number;
+	/** part of consumed used by the station's ship and station module build orders, per hour */
+	built?: number;
+	/** part of consumed measured from builds completed since the previous save, per hour */
+	builtObserved?: number;
 }

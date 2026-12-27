@@ -13,6 +13,7 @@ const LOCALE_DATA: Record<string, () => Promise<{ default: unknown[] }>> = {
 	ko: () => import('@angular/common/locales/ko'),
 	pl: () => import('@angular/common/locales/pl'),
 	'pt-BR': () => import('@angular/common/locales/pt'),
+	ru: () => import('@angular/common/locales/ru'),
 	tr: () => import('@angular/common/locales/tr'),
 	'zh-Hans': () => import('@angular/common/locales/zh-Hans'),
 	'zh-Hant': () => import('@angular/common/locales/zh-Hant'),
@@ -42,7 +43,10 @@ export class Language {
 
 	private static async loadUiText(language: string) {
 		try {
-			const response = await fetch(new URL(`assets/i18n/ui/messages.${language}.json`, document.baseURI));
+			// revalidate with the server (ETag/Last-Modified) so a redeploy's new strings are not served stale
+			const response = await fetch(new URL(`assets/i18n/ui/messages.${language}.json`, document.baseURI), {
+				cache: 'no-cache',
+			});
 			if (response.ok) {
 				const messages: { translations: Record<string, string> } = await response.json();
 				loadTranslations(messages.translations);

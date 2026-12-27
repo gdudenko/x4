@@ -49,6 +49,10 @@
 		</dd>
 		<dt class="text-fg-muted" i18n>Demand</dt>
 		<dd i18n>{{ demand() | number: '1.0-0' }} at {{ route.sellPrice | number: '1.2-2' }} Cr</dd>
+		@if (route.buyerBuilt) {
+			<dt class="text-fg-muted" i18n>Buyer construction/h</dt>
+			<dd i18n>{{ route.buyerBuilt | number: '1.0-0' }} needed by its build orders</dd>
+		}
 		<dt class="text-fg-muted" i18n>Profit/trip</dt>
 		<dd i18n>{{ route.profit | number: '1.0-0' }} Cr for {{ route.units | number: '1.0-0' }} units</dd>
 	</dl>

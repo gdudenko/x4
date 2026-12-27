@@ -4577,6 +4577,32 @@ export const ShipList = [
    license: 'envoy_access',
    price: { min: 777444, max: 1051836, avg: 914640 },
   },
+  {
+   id: 'ship_tfm_xl_carrier_01_a',
+   name: 'Unknown Ship',
+   size: Size.extralarge,
+   race: Races.xenon,
+   travel: { speed: 821.708863125169, charge: 12 },
+   purpose: ShipPurpose.fight,
+   type: ShipType.carrier,
+   owners: [
+    Factions.xenon,
+   ],
+   price: { min: 0, max: 0, avg: 0 },
+  },
+  {
+   id: 'ship_tfm_xl_carrier_02_a',
+   name: 'Unknown Ship',
+   size: Size.extralarge,
+   race: Races.xenon,
+   travel: { speed: 368.2136451858585, charge: 30 },
+   purpose: ShipPurpose.fight,
+   type: ShipType.carrier,
+   owners: [
+    Factions.xenon,
+   ],
+   price: { min: 0, max: 0, avg: 0 },
+  },
 ];
 
 await GameText.translate(ShipList, 'ship-list');

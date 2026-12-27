@@ -41,8 +41,11 @@
 							>{{ store.stationName(item.station) }}</a
 						>
 						<span class="text-fg-muted">
-							· {{ store.sectorName(item.station.sector) }} ·
+							· {{ stationType(item.station) }} · {{ store.sectorName(item.station.sector) }} ·
 							<ng-container i18n>{{ item.consumed | number: '1.0-0' }}/h</ng-container>
+							@if (item.built) {
+								· <ng-container i18n>construction {{ item.built | number: '1.0-0' }}/h</ng-container>
+							}
 						</span>
 					</li>
 				}

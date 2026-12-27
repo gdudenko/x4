@@ -98,6 +98,42 @@ describe('MapExtractor', () => {
 		expect(Object.keys(map.playerShips)).toEqual(['cluster_409_sector001']);
 	});
 
+
+	it('reads ship and station module build orders with the ship macro and installed equipment', async () => {
+		const xml = MAP_FIXTURE.replace(
+			'<jobs>',
+			'<jobs><job id="fighter"><waiting><ship><component class="ship_m" macro="ship_par_m_corvette_01_a_macro" id="[0x7001]"><connections><connection connection="con_engine_01"><component class="engine" macro="engine_par_m_travel_01_mk1_macro" id="[0x7002]"/></connection><connection connection="con_shield_01"><component class="shieldgenerator" macro="shield_par_m_standard_02_mk1_macro" id="[0x7003]"/></connection></connections></component></ship></waiting></job>'
+		)
+			.replace(
+				'<production endtime="39633.565" originalproduct="smartchips"/>',
+				'<production endtime="39633.565" originalproduct="smartchips"/>' +
+					'<buildtasks><inprogress><build type="buildship" builder="[0x5aca]" component="[0x7001]" faction="split" time="100">' +
+					'<paint inventory="0"/></build></inprogress></buildtasks>'
+			)
+			.replace(
+				'<component class="buildstorage" macro="buildstorage_gen_base_01_macro" connection="space" code="OSK-129" owner="freesplit" id="[0x58e2]">',
+				'<component class="buildstorage" macro="buildstorage_gen_base_01_macro" connection="space" code="OSK-129" owner="freesplit" id="[0x58e2]">' +
+					'<buildtasks><inprogress><build type="expand" builder="[0x58e2]" component="[0x5e28]" faction="freesplit" time="100">' +
+					'<sequence><entry macro="prod_gen_hullparts_macro"/><entry macro="struct_arg_base_01_macro"/></sequence></build></inprogress></buildtasks>'
+			);
+		const map = await readMap(xml);
+		const station = map.stations.find((s) => s.code === 'ACZ-528')!;
+		// the ship component is a job ship; by its component id the build order gets the ship and its equipment
+		expect(station.builds).toEqual([
+			{
+				type: 'buildship',
+				state: 'building',
+				macro: 'ship_par_m_corvette_01_a',
+				equipment: ['engine_par_m_travel_01_mk1', 'shield_par_m_standard_02_mk1'],
+			},
+		]);
+		const plot = map.stations.find((s) => s.code === 'OSK-129')!;
+		expect(plot.owner).toBe('freesplit');
+		expect(plot.builds).toEqual([
+			{ type: 'expand', state: 'building', modules: ['prod_gen_hullparts', 'struct_arg_base_01'] },
+		]);
+	});
+
 	it('gives the same result when fed in 7-character chunks', async () => {
 		const chunks = MAP_FIXTURE.match(/[\s\S]{1,7}/g)!;
 		expect(await readMap(...chunks)).toEqual(await readMap(MAP_FIXTURE));

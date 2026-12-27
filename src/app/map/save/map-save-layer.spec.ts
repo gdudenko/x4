@@ -116,7 +116,7 @@ describe('MapSaveLayer', () => {
 			],
 		});
 		const [zone, tempzone, plain] = layer.stations();
-		const scale = (shape.r * 0.7) / 500;
+		const scale = shape.r / 500;
 		expect(zone.x).toBeCloseTo(shape.x + (-166.8 + 33.2) * scale);
 		expect(zone.y).toBeCloseTo(shape.y - (46.8 + 3.2) * scale);
 		expect(tempzone.x).toBeCloseTo(shape.x + (39.9 + 10) * scale);
@@ -152,7 +152,7 @@ describe('MapSaveLayer', () => {
 		expect(far.farKm).toBeCloseTo(1500);
 		const dx = far.x - shape.x;
 		const dy = far.y - shape.y;
-		expect(Math.hypot(dx, dy)).toBeCloseTo(shape.r * 0.7);
+		expect(Math.hypot(dx, dy)).toBeCloseTo(shape.r);
 		expect(Math.atan2(dy, dx)).toBeCloseTo(Math.atan2(1200, 900));
 	});
 

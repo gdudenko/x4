@@ -1736,6 +1736,19 @@ export const Wares = {
      },
    ]
   },
+ condensate: {
+   id: 'condensate',
+	  version: 0,
+   name: 'Protectyon',
+   factoryName: 'Condensate Extraction Factory',
+   icon: 'ware_condensate',
+   volume: 10,
+   transport: TransportType.condensate,
+   price: { min: 22500, max: 27500, avg: 25000 },
+   group: WareGroups.condensate,
+   production: [
+   ]
+ },
 };
 
 export const AllWares = [
@@ -1801,6 +1814,7 @@ export const AllWares = [
  Wares.bofu,
  Wares.bogas,
  Wares.plankton,
+ Wares.condensate,
 ];
 
 await GameText.translate(Wares, 'wares');

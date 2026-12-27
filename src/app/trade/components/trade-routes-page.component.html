@@ -9,9 +9,24 @@
 	<ng-template>
 		@let save = store.save()!;
 		<app-trade-route-filters />
+		@if (!store.shipyardDemandShown()) {
+			<p class="mt-3 text-sm">
+				<button id="trade-shipyard-demand" type="button" class="btn btn-secondary px-2 py-1 text-xs" (click)="store.showShipyardDemand()" i18n>
+					Show shipyard and dock construction demand
+				</button>
+			</p>
+		}
 		@if (store.reloadNeeded()) {
 			<p class="mt-3 text-sm">
 				<a routerLink="/saves" i18n>Reload this save to hide hostile factions</a>
+			</p>
+		}
+		@if (store.showBuyerHint()) {
+			<p class="mt-3 text-sm text-fg-muted">
+				<span i18n>Shipyards and docks have no sell offers: they buy materials for construction.</span>
+				<button type="button" class="btn btn-secondary ml-2 px-2 py-0.5 text-xs" (click)="store.moveSellerTypesToBuyers()" i18n>
+					Show their construction demand
+				</button>
 			</p>
 		}
 		<p class="mt-3 text-sm text-fg-muted" i18n>

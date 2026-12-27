@@ -11789,6 +11789,304 @@ export const Modules = {
      },
     ]
   },
+  module_gen_conn_venturerbase_01: {
+   id: 'module_gen_conn_venturerbase_01',
+	  version: 0,
+   name: 'Venture Base Connection Structure 01',
+   macro: 'struct_gen_venturerbase_01_macro',
+   type: ModuleTypes.connectionmodule,
+   hull: 237000,
+   license: 'station_venture',
+   price: { min: 92363, max: 124961, avg: 108662 },
+   owners: [
+    Factions.visitor,
+   ],
+    production: [
+     {
+       time: 59,
+       amount: 1,
+       method: 'default',
+       name: 'Universal',
+       wares: [
+         { ware: 'claytronics', amount: 17 },
+         { ware: 'energycells', amount: 34 },
+         { ware: 'hullparts', amount: 62 },
+       ],
+     },
+     {
+       time: 59,
+       amount: 1,
+       method: 'terran',
+       name: 'Terran',
+       wares: [
+         { ware: 'computronicsubstrate', amount: 5 },
+         { ware: 'energycells', amount: 34 },
+         { ware: 'siliconcarbide', amount: 9 },
+       ],
+     },
+    ]
+  },
+  module_gen_conn_venturerbase_02: {
+   id: 'module_gen_conn_venturerbase_02',
+	  version: 0,
+   name: 'Venture Base Connection Structure 02',
+   macro: 'struct_gen_venturerbase_02_macro',
+   type: ModuleTypes.connectionmodule,
+   hull: 150000,
+   license: 'station_venture',
+   price: { min: 75585, max: 102263, avg: 88924 },
+   owners: [
+    Factions.visitor,
+   ],
+    production: [
+     {
+       time: 53,
+       amount: 1,
+       method: 'default',
+       name: 'Universal',
+       wares: [
+         { ware: 'claytronics', amount: 14 },
+         { ware: 'energycells', amount: 27 },
+         { ware: 'hullparts', amount: 50 },
+       ],
+     },
+     {
+       time: 53,
+       amount: 1,
+       method: 'terran',
+       name: 'Terran',
+       wares: [
+         { ware: 'computronicsubstrate', amount: 4 },
+         { ware: 'energycells', amount: 27 },
+         { ware: 'siliconcarbide', amount: 8 },
+       ],
+     },
+    ]
+  },
+  module_gen_conn_venturerbase_03: {
+   id: 'module_gen_conn_venturerbase_03',
+	  version: 0,
+   name: 'Venture Base Connection Structure 03',
+   macro: 'struct_gen_venturerbase_03_macro',
+   type: ModuleTypes.connectionmodule,
+   hull: 280000,
+   license: 'station_venture',
+   price: { min: 98841, max: 133727, avg: 116284 },
+   owners: [
+    Factions.visitor,
+   ],
+    production: [
+     {
+       time: 72,
+       amount: 1,
+       method: 'default',
+       name: 'Universal',
+       wares: [
+         { ware: 'claytronics', amount: 18 },
+         { ware: 'energycells', amount: 37 },
+         { ware: 'hullparts', amount: 68 },
+       ],
+     },
+     {
+       time: 72,
+       amount: 1,
+       method: 'terran',
+       name: 'Terran',
+       wares: [
+         { ware: 'computronicsubstrate', amount: 5 },
+         { ware: 'energycells', amount: 37 },
+         { ware: 'siliconcarbide', amount: 10 },
+       ],
+     },
+    ]
+  },
+  module_gen_conn_venturercross_01: {
+   id: 'module_gen_conn_venturercross_01',
+	  version: 0,
+   name: 'Venture Cross Connection Structure 01',
+   macro: 'struct_gen_venturercross_01_macro',
+   type: ModuleTypes.connectionmodule,
+   hull: 120000,
+   license: 'station_venture',
+   price: { min: 65300, max: 88348, avg: 76824 },
+   owners: [
+    Factions.visitor,
+   ],
+    production: [
+     {
+       time: 47,
+       amount: 1,
+       method: 'default',
+       name: 'Universal',
+       wares: [
+         { ware: 'claytronics', amount: 12 },
+         { ware: 'energycells', amount: 24 },
+         { ware: 'hullparts', amount: 44 },
+       ],
+     },
+     {
+       time: 47,
+       amount: 1,
+       method: 'terran',
+       name: 'Terran',
+       wares: [
+         { ware: 'computronicsubstrate', amount: 3 },
+         { ware: 'energycells', amount: 24 },
+         { ware: 'siliconcarbide', amount: 7 },
+       ],
+     },
+    ]
+  },
+  module_gen_conn_venturervertical_01: {
+   id: 'module_gen_conn_venturervertical_01',
+	  version: 0,
+   name: 'Venture Vertical Connection Structure 01',
+   macro: 'struct_gen_venturervertical_01_macro',
+   type: ModuleTypes.connectionmodule,
+   hull: 79000,
+   license: 'station_venture',
+   price: { min: 54125, max: 73227, avg: 63676 },
+   owners: [
+    Factions.visitor,
+   ],
+    production: [
+     {
+       time: 38,
+       amount: 1,
+       method: 'default',
+       name: 'Universal',
+       wares: [
+         { ware: 'claytronics', amount: 10 },
+         { ware: 'energycells', amount: 20 },
+         { ware: 'hullparts', amount: 36 },
+       ],
+     },
+     {
+       time: 38,
+       amount: 1,
+       method: 'terran',
+       name: 'Terran',
+       wares: [
+         { ware: 'computronicsubstrate', amount: 3 },
+         { ware: 'energycells', amount: 20 },
+         { ware: 'siliconcarbide', amount: 5 },
+       ],
+     },
+    ]
+  },
+  module_gen_conn_venturervertical_02: {
+   id: 'module_gen_conn_venturervertical_02',
+	  version: 0,
+   name: 'Venture Vertical Connection Structure 02',
+   macro: 'struct_gen_venturervertical_02_macro',
+   type: ModuleTypes.connectionmodule,
+   hull: 143000,
+   license: 'station_venture',
+   price: { min: 70888, max: 95908, avg: 83398 },
+   owners: [
+    Factions.visitor,
+   ],
+    production: [
+     {
+       time: 52,
+       amount: 1,
+       method: 'default',
+       name: 'Universal',
+       wares: [
+         { ware: 'claytronics', amount: 13 },
+         { ware: 'energycells', amount: 26 },
+         { ware: 'hullparts', amount: 48 },
+       ],
+     },
+     {
+       time: 52,
+       amount: 1,
+       method: 'terran',
+       name: 'Terran',
+       wares: [
+         { ware: 'computronicsubstrate', amount: 4 },
+         { ware: 'energycells', amount: 26 },
+         { ware: 'siliconcarbide', amount: 7 },
+       ],
+     },
+    ]
+  },
+  module_gen_dock_m_venturer_01: {
+   id: 'module_gen_dock_m_venturer_01',
+	  version: 0,
+   name: 'S/M Venture Sendoff Dock',
+   macro: 'dockarea_gen_m_venturer_01_macro',
+   type: ModuleTypes.dockarea,
+   explosionDamage: 1000,
+   hull: 920000,
+   license: 'station_venture',
+   price: { min: 262395, max: 355005, avg: 308700 },
+   owners: [
+    Factions.visitor,
+   ],
+    production: [
+     {
+       time: 390,
+       amount: 1,
+       method: 'default',
+       name: 'Universal',
+       wares: [
+         { ware: 'claytronics', amount: 50 },
+         { ware: 'energycells', amount: 140 },
+         { ware: 'hullparts', amount: 160 },
+       ],
+     },
+     {
+       time: 831,
+       amount: 1,
+       method: 'terran',
+       name: 'Terran',
+       wares: [
+         { ware: 'computronicsubstrate', amount: 14 },
+         { ware: 'energycells', amount: 140 },
+         { ware: 'siliconcarbide', amount: 30 },
+       ],
+     },
+    ]
+  },
+  module_gen_ventureplatform_cross_01: {
+   id: 'module_gen_ventureplatform_cross_01',
+	  version: 0,
+   name: 'Venture Platform',
+   macro: 'ventureplatform_gen_cross_01_macro',
+   type: ModuleTypes.ventureplatform,
+   explosionDamage: 500,
+   hull: 430000,
+   license: 'station_venture',
+   price: { min: 257465, max: 348335, avg: 302900 },
+   owners: [
+    Factions.visitor,
+   ],
+    production: [
+     {
+       time: 179,
+       amount: 1,
+       method: 'default',
+       name: 'Universal',
+       wares: [
+         { ware: 'claytronics', amount: 50 },
+         { ware: 'energycells', amount: 100 },
+         { ware: 'hullparts', amount: 150 },
+       ],
+     },
+     {
+       time: 179,
+       amount: 1,
+       method: 'terran',
+       name: 'Terran',
+       wares: [
+         { ware: 'computronicsubstrate', amount: 15 },
+         { ware: 'energycells', amount: 112 },
+         { ware: 'siliconcarbide', amount: 31 },
+       ],
+     },
+    ]
+  },
 };
 
 export const AllModules = [
@@ -12062,6 +12360,14 @@ export const AllModules = [
  Modules.module_conn_arg_antigonestraight_01,
  Modules.module_hab_arg_antigonepillar_01,
  Modules.module_hab_arg_antigonespire_01,
+ Modules.module_gen_conn_venturerbase_01,
+ Modules.module_gen_conn_venturerbase_02,
+ Modules.module_gen_conn_venturerbase_03,
+ Modules.module_gen_conn_venturercross_01,
+ Modules.module_gen_conn_venturervertical_01,
+ Modules.module_gen_conn_venturervertical_02,
+ Modules.module_gen_dock_m_venturer_01,
+ Modules.module_gen_ventureplatform_cross_01,
 ];
 
 await GameText.translate(Modules, 'modules');

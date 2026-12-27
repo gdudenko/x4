@@ -119,7 +119,7 @@ describe('SupplyDemandPageComponent', () => {
 	it('shows the experimental pill and the capacity note', async () => {
 		const { element } = await setup();
 		expect(element.querySelector('.card-header span.rounded-full')!.textContent).toBe('Experimental');
-		expect(element.textContent).toContain('Capacity at full input supply; market values as of save time (Save 5,');
+		expect(element.textContent).toContain('Capacity at full input supply, including the demand of the current ship and station build orders; market');
 	});
 
 	it('lists the wares, the biggest shortfall first, without mined ones', async () => {
@@ -331,6 +331,8 @@ describe('SupplyDemandPageComponent', () => {
 			'Ware',
 			'Produced/h',
 			'Consumed/h',
+			'Construction/h',
+			'Construction (observed)/h',
 			'Net/h',
 			'Balance',
 			'Value/h',

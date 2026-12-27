@@ -4,12 +4,13 @@ import { EnumLabels } from '../../core/enum-labels';
 import { TradeRoutesStore } from '../trade-routes-store';
 import { SectorInputComponent } from '../../shared/components/sector-input.component';
 import { SearchableSelectComponent } from '../../shared/components/searchable-select/searchable-select.component';
+import { OptionSelectComponent } from '../../shared/components/option-select.component';
 import { ShipPickerOptions } from '../../savegame/own-ships/ship-picker-options';
 
 /** The ship, location and ware filters of the trade routes page. */
 @Component({
 	selector: 'app-trade-route-filters',
-	imports: [SearchableSelectComponent, SectorInputComponent, FormField],
+	imports: [SearchableSelectComponent, SectorInputComponent, OptionSelectComponent, FormField],
 	templateUrl: './trade-route-filters.component.html',
 })
 export class TradeRouteFiltersComponent {

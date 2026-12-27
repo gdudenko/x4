@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { TradeRouteTesting } from '../trade/trade-route-testing';
 import type { WareEconomy } from './economy-model';
 import { EconomyTesting } from './economy-testing';
+import { Economy } from './economy';
+import type { SaveMap } from '../savegame/map/save-map-model';
 
 const FOOD = 'foodrations';
 const ENERGY = 'energycells';
@@ -53,6 +55,55 @@ describe('economy', () => {
 		expect(row(model.rows({ centre: 'a', jumps: 2 }), ENERGY).consumed).toBeCloseTo(320);
 		expect(model.rows({ centre: 'unknown' })).toEqual([]);
 		expect(row(model.rows({ includePlayer: false }), ENERGY).consumed).toBe(0);
+	});
+
+	it('counts the wares needed by the ship and station build orders as consumption', () => {
+		const shipyard = EconomyTesting.station(
+			'YARD',
+			'a',
+			{
+				owner: 'argon',
+				modules: ['buildmodule_gen_ships_l'],
+				builds: [{ type: 'buildship', state: 'waiting', macro: 'ship_par_l_destroyer_02_a' }],
+			},
+			[TradeRouteTesting.sell('hullparts', EconomyTesting.price('hullparts'), 100)]
+		);
+		const model = EconomyTesting.economy([shipyard]);
+		const hull = row(model.rows(), 'hullparts');
+		const built = (11126 * 3600) / 276;
+		expect(hull.built).toBeCloseTo(built);
+		expect(hull.consumed).toBeCloseTo(built);
+		expect(hull.consumers).toBe(1);
+		// the building materials are diagnosed from the capacity too now
+		expect(hull.diagnosis.marketOnly).toBe(false);
+	});
+
+	it('shows the observed construction rate from the orders completed since the previous save', () => {
+		const order = { type: 'buildship', state: 'waiting', macro: 'ship_par_l_destroyer_02_a' } as const;
+		const current = EconomyTesting.station('S1', 'a', { builds: [order] });
+		const previous = EconomyTesting.station('S1', 'a', { builds: [order, { ...order, state: 'building' }] });
+		const map: SaveMap = TradeRouteTesting.map([current]);
+		const model = new Economy(
+			map,
+			EconomyTesting.wares,
+			EconomyTesting.modules,
+			EconomyTesting.SECTORS,
+			undefined,
+			undefined,
+			undefined,
+			{ since: 100, until: 1900, stations: [previous] }
+		);
+		const hull = row(model.rows(), 'hullparts');
+		// one completed destroyer in half an hour
+		expect(hull.builtObserved).toBeCloseTo(11126 * 2);
+		expect(hull.built).toBeCloseTo((11126 * 3600) / 276);
+	});
+
+	it('filters the stations of a scope by their station type', () => {
+		const model = economy();
+		expect(row(model.rows({ stationTypes: ['factory'] }), ENERGY).produced).toBeCloseTo(22500);
+		expect(model.rows({ stationTypes: ['shipyard'] })).toEqual([]);
+		expect(model.stationType(model.stations[0].station)).toBe('factory');
 	});
 
 	it('works out the market columns', () => {

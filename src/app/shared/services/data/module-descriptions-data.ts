@@ -271,6 +271,14 @@ export const ModuleDescriptions: Record<string, string> = {
   'module_conn_arg_antigonestraight_01': 'No information available',
   'module_hab_arg_antigonepillar_01': 'No information available',
   'module_hab_arg_antigonespire_01': 'No information available',
+  'module_gen_conn_venturerbase_01': 'No information available',
+  'module_gen_conn_venturerbase_02': 'No information available',
+  'module_gen_conn_venturerbase_03': 'No information available',
+  'module_gen_conn_venturercross_01': 'No information available',
+  'module_gen_conn_venturervertical_01': 'No information available',
+  'module_gen_conn_venturervertical_02': 'No information available',
+  'module_gen_dock_m_venturer_01': 'No information available',
+  'module_gen_ventureplatform_cross_01': 'No information available',
 };
 
 await GameText.translateRecord(ModuleDescriptions, 'module-descriptions');

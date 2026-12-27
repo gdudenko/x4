@@ -20,7 +20,7 @@ export class StationSuggestionsColumns {
 				caption: $localize`Ware`,
 				hideable: false,
 				link: (x) => ['/wares', x.ware],
-				title: (x) => (x.building ? $localize`Ship and station building is not counted` : undefined),
+				title: (x) => (x.building ? $localize`Includes demand from the current ship and station build orders` : undefined),
 			},
 			{ key: 'sectorName', caption: $localize`Sector`, hideable: false, link: (x) => ['/sectors', x.sector] },
 			{

@@ -3,6 +3,23 @@ import { Cluster, Sector } from '../shared/services/model/model';
 /** Map units are thousands of km; the game places systems on a flat-top hex grid of radius 10,000 km. */
 export const CLUSTER_RADIUS = 10;
 
+/**
+ * Geometry of the galaxy map as drawn by X4 Builder (Paint_Galaxy): its map_object SVG is 5564 x 4818
+ * and is scaled by 340000 / 100 per unit (in 1,000 km map units), with 1.1 and 2.1 margins for the
+ * cluster and sector hexes.
+ */
+const MAP_OBJECT_WIDTH = 5564;
+const MAP_OBJECT_HEIGHT = 4818;
+const MAP_OBJECT_SCALE = 340000 / 1_000_000;
+const CLUSTER_HEX_WIDTH = ((MAP_OBJECT_WIDTH / 100) * MAP_OBJECT_SCALE) / 1.1;
+const CLUSTER_HEX_HEIGHT = ((MAP_OBJECT_HEIGHT / 100) * MAP_OBJECT_SCALE) / 1.1;
+const SECTOR_HEX_WIDTH = CLUSTER_HEX_WIDTH / 2.1;
+const SECTOR_HEX_HEIGHT = CLUSTER_HEX_HEIGHT / 2.1;
+const CLUSTER_HEX_RADIUS = CLUSTER_HEX_WIDTH / 2;
+const SECTOR_HEX_RADIUS = SECTOR_HEX_WIDTH / 2;
+const SECTOR_STEP_X = (CLUSTER_HEX_WIDTH - SECTOR_HEX_WIDTH) / 2;
+const SECTOR_STEP_Y = (CLUSTER_HEX_HEIGHT - SECTOR_HEX_HEIGHT) / 2;
+
 export interface Point {
 	x: number;
 	y: number;
@@ -35,8 +52,9 @@ export class GalaxyLayout {
 
 	/** Map position of a point inside a sector (km); game positions are within roughly ±500 km of the center. */
 	static markerPosition(shape: SectorShape, x: number, z: number): Point {
-		const scale = (shape.r * 0.7) / 500;
-		const clamp = (v: number) => Math.max(-shape.r * 0.7, Math.min(shape.r * 0.7, v));
+		// 500 km of sector space map to the hex radius, so objects use the whole hex instead of its middle 70%.
+		const scale = shape.r / 500;
+		const clamp = (v: number) => Math.max(-shape.r, Math.min(shape.r, v));
 		return { x: shape.x + clamp(x * scale), y: shape.y + clamp(-z * scale) };
 	}
 
@@ -49,82 +67,97 @@ export class GalaxyLayout {
 		return result.join(' ');
 	}
 
-	private static polar(angle: number, distance: number): Point {
-		const radians = (angle * Math.PI) / 180;
-		return { x: Math.cos(radians) * distance, y: Math.sin(radians) * distance };
-	}
-
-	private static permutations<T>(items: T[]): T[][] {
-		if (items.length <= 1) {
-			return [items];
-		}
-		return items.flatMap((item, i) =>
-			GalaxyLayout.permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest])
-		);
-	}
-
 	/**
-	 * Candidate arrangements of sub-hexes (radius R/2) inside a cluster hex: two neighbouring
-	 * hexes for two sectors, three mutually touching hexes for three sectors.
+	 * Places the sectors of a cluster the way X4 Builder paints the galaxy map: one sector fills the
+	 * cluster cell, two/three sectors sit at the fixed fractional positions around the cluster centre
+	 * (with the few clusters whose layout is hardcoded there), and extra sectors are kept at the centre.
 	 */
-	private static slotSets(count: number): Point[][] {
-		const r = CLUSTER_RADIUS / 2;
-		if (count === 2) {
-			const d = (Math.sqrt(3) / 2) * r;
-			return [30, 90, 150].map((a) => [GalaxyLayout.polar(a, d), GalaxyLayout.polar(a + 180, d)]);
-		}
-		if (count === 3) {
-			return [0, 60].map((a) => [
-				GalaxyLayout.polar(a, r),
-				GalaxyLayout.polar(a + 120, r),
-				GalaxyLayout.polar(a + 240, r),
-			]);
-		}
-		// fallback for larger clusters: a ring
-		const d = CLUSTER_RADIUS * 0.55;
-		return [Array.from({ length: count }, (_, i) => GalaxyLayout.polar((360 / count) * i, d))];
-	}
-
-	/** Places the sectors of a cluster on sub-hexes, matching their in-game positions as closely as possible. */
 	private static placeSectors(cluster: Cluster, sectors: Sector[]): SectorShape[] {
 		const cx = cluster.x / 1000;
 		const cy = -cluster.z / 1000;
 
 		if (sectors.length === 1) {
-			const r = CLUSTER_RADIUS * 0.97;
-			return [{ sector: sectors[0], cluster, x: cx, y: cy, r, points: GalaxyLayout.hexPoints(cx, cy, r) }];
+			return [
+				{
+					sector: sectors[0],
+					cluster,
+					x: cx,
+					y: cy,
+					r: CLUSTER_HEX_RADIUS,
+					points: GalaxyLayout.hexPoints(cx, cy, CLUSTER_HEX_RADIUS),
+				},
+			];
+		}
+		if (sectors.length > 3) {
+			// The game layout has at most three sectors per cluster; keep any extra sectors visible at the centre.
+			return sectors.map((sector) => ({
+				sector,
+				cluster,
+				x: cx,
+				y: cy,
+				r: SECTOR_HEX_RADIUS,
+				points: GalaxyLayout.hexPoints(cx, cy, SECTOR_HEX_RADIUS),
+			}));
 		}
 
-		// directions of the sectors around their centroid, in map orientation
-		const mx = sectors.reduce((a, s) => a + s.x, 0) / sectors.length;
-		const mz = sectors.reduce((a, s) => a + s.z, 0) / sectors.length;
-		const directions = sectors.map((s) => {
-			const x = s.x - mx;
-			const y = -(s.z - mz);
-			const length = Math.hypot(x, y) || 1;
-			return { x: x / length, y: y / length };
-		});
+		const offsets = new Map<string, Point>();
 
-		let best: Point[] = [];
-		let bestScore = -Infinity;
-		for (const slots of GalaxyLayout.slotSets(sectors.length)) {
-			for (const order of GalaxyLayout.permutations(slots)) {
-				const score = order.reduce((a, slot, i) => {
-					const length = Math.hypot(slot.x, slot.y) || 1;
-					return a + (slot.x * directions[i].x + slot.y * directions[i].y) / length;
-				}, 0);
-				if (score > bestScore) {
-					bestScore = score;
-					best = order;
-				}
+		if (sectors.length === 2) {
+			const [first, second] = sectors;
+			let fxFrac = 0.475;
+			let fyFrac = -0.95;
+			const sxFrac = second.x > 0 ? 0.475 : -0.475;
+			if (second.x > 0) {
+				fxFrac = -0.475;
 			}
+			let syFrac: number;
+			if (second.z < 0) {
+				syFrac = 0.95;
+			} else {
+				fyFrac = 0.95;
+				syFrac = -0.95;
+			}
+			if (second.id === 'cluster_42_sector002') {
+				fyFrac = -0.95;
+				syFrac = 0.95;
+			}
+			if (first.id === 'cluster_104_sector001') {
+				fxFrac = -0.475;
+				// X4 Builder flips both sectors for this cluster regardless of the stored offsets.
+				offsets.set(second.id, { x: 0.475 * SECTOR_STEP_X, y: syFrac * SECTOR_STEP_Y });
+			} else {
+				offsets.set(second.id, { x: sxFrac * SECTOR_STEP_X, y: syFrac * SECTOR_STEP_Y });
+			}
+			offsets.set(first.id, { x: fxFrac * SECTOR_STEP_X, y: fyFrac * SECTOR_STEP_Y });
+		} else {
+			const defaults: Point[] = [
+				{ x: 0.475 * SECTOR_STEP_X, y: 0.95 * SECTOR_STEP_Y },
+				{ x: -0.95 * SECTOR_STEP_X, y: 0 },
+				{ x: 0.475 * SECTOR_STEP_X, y: -0.95 * SECTOR_STEP_Y },
+			];
+			const special: Record<string, Point> = {
+				cluster_108_sector001: { x: 0.95 * SECTOR_STEP_X, y: 0 },
+				cluster_108_sector002: { x: -0.475 * SECTOR_STEP_X, y: 0.95 * SECTOR_STEP_Y },
+				cluster_108_sector003: { x: -0.475 * SECTOR_STEP_X, y: -0.95 * SECTOR_STEP_Y },
+				cluster_606_sector001: { x: -0.475 * SECTOR_STEP_X, y: -0.95 * SECTOR_STEP_Y },
+				cluster_606_sector002: { x: -0.475 * SECTOR_STEP_X, y: 0.95 * SECTOR_STEP_Y },
+				cluster_606_sector003: { x: 0.95 * SECTOR_STEP_X, y: 0 },
+			};
+			sectors.forEach((sector, i) => offsets.set(sector.id, special[sector.id] ?? defaults[i]));
 		}
 
-		const r = (CLUSTER_RADIUS / 2) * 0.94;
-		return sectors.map((sector, i) => {
-			const x = cx + best[i].x;
-			const y = cy + best[i].y;
-			return { sector, cluster, x, y, r, points: GalaxyLayout.hexPoints(x, y, r) };
+		return sectors.map((sector) => {
+			const point = offsets.get(sector.id)!;
+			const x = cx + point.x;
+			const y = cy + point.y;
+			return {
+				sector,
+				cluster,
+				x,
+				y,
+				r: SECTOR_HEX_RADIUS,
+				points: GalaxyLayout.hexPoints(x, y, SECTOR_HEX_RADIUS),
+			};
 		});
 	}
 

@@ -203,6 +203,8 @@
 			// star streaks and the label in the selected language (GameText stores it as JSON under 'language')
 			(function () {
 				var labels = {
+					en: 'Loading',
+					ru: 'Загрузка',
 					cs: 'Načítání',
 					de: 'Wird geladen',
 					es: 'Cargando',
@@ -221,7 +223,7 @@
 					language = JSON.parse(localStorage.getItem('language'));
 				} catch (e) {}
 				var splash = document.getElementById('splash');
-				splash.querySelector('.label').textContent = labels[language] || 'Loading';
+				splash.querySelector('.label').textContent = labels[language || 'ru'] || 'Loading';
 
 				var stars = splash.querySelector('.stars');
 				for (var i = 0; i < 60; i++) {

@@ -10,6 +10,7 @@ describe('SupplyDemandDiagnosis', () => {
 			ware: 'x',
 			produced: 0,
 			consumed: 0,
+			built: 0,
 			net: 0,
 			balance,
 			value: -16200000,
@@ -38,11 +39,9 @@ describe('SupplyDemandDiagnosis', () => {
 		expect(SupplyDemandDiagnosis.label(Diagnoses.of(0, 100, true))).toBe('Calm (market only)');
 	});
 
-	it('explains why the capacity is not used for mined and building wares', () => {
+	it('explains why the capacity is not used for mined wares', () => {
 		expect(SupplyDemandDiagnosis.explanation(row(0, 110, { mined: true, marketBased: true }))).toContain('Mining');
-		expect(SupplyDemandDiagnosis.explanation(row(0, 110, { building: true, marketBased: true }))).toContain(
-			'Ship and station building'
-		);
+		expect(row(0, 110, { building: true, marketBased: false }).diagnosis.marketOnly).toBe(false);
 		expect(SupplyDemandDiagnosis.explanation(row(-0.4, 130))).toBe(
 			'Not enough is built, and prices are high or nothing is on sale'
 		);

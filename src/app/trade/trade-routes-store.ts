@@ -1,15 +1,23 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { disabled, form, min } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
+import { MacroId } from '../core/macro-id';
 import { QueryParamSync } from '../core/router/query-param-sync';
+import { ConstructionFlowCalculator } from '../economy/construction-flow';
 import type { RouteStep } from '../map/route-planner';
 import { SaveStationNames } from '../map/save/save-station-names';
 import { ActiveSave } from '../savegame/active-save';
 import type { SaveStation } from '../savegame/map/save-map-model';
+import { StationTypes, type StationModuleInfo } from '../savegame/map/station-type';
 import { OwnShipList } from '../savegame/own-ships/own-ship-list';
 import { OwnShips } from '../savegame/own-ships/own-ships';
+import { EquipmentService } from '../shared/services/equipment.service';
+import { FactionService } from '../shared/services/faction.service';
 import { FilterLookups } from '../shared/services/filter-lookups';
+import { ModuleService } from '../shared/services/module.service';
 import { ShipListService } from '../shared/services/ship-list.service';
+import { ShipService } from '../shared/services/ship.service';
+import { STATION_TYPES } from '../shared/services/constants';
 import { SectorService } from '../shared/services/universe.service';
 import { WareService } from '../shared/services/ware.service';
 import { TradeRouteFinder } from './trade-route-finder';
@@ -27,6 +35,8 @@ export interface TradeRouteRow {
 	buyer: string;
 	sellerSector: string;
 	buyerSector: string;
+	sellerType: string;
+	buyerType: string;
 }
 
 /**
@@ -44,6 +54,10 @@ export class TradeRoutesStore {
 	private readonly sectorService = inject(SectorService);
 	private readonly wareService = inject(WareService);
 	private readonly shipService = inject(ShipListService);
+	private readonly shipModels = inject(ShipService);
+	private readonly equipment = inject(EquipmentService);
+	private readonly modules = inject(ModuleService);
+	private readonly factionService = inject(FactionService);
 	private readonly stationNames = inject(SaveStationNames);
 	private readonly allOwnShips = inject(OwnShips);
 	private readonly wareInfos = new Map<string, TradeWareInfo | undefined>();
@@ -55,6 +69,84 @@ export class TradeRoutesStore {
 	readonly reloadNeeded = computed(() => !!this.saveMap() && !this.relations());
 	readonly status = this.activeSave.status;
 	readonly gameTime = this.activeSave.gameTime;
+	readonly stationTypeList = STATION_TYPES.map((x) => ({ id: x.id, name: x.label }));
+	private readonly moduleInfos = new Map<string, StationModuleInfo>(
+		this.modules.getEntities().map((x) => [
+			MacroId.of(x.macro),
+			{ type: x.type, macro: x.macro, product: (x.product ?? []).map((p) => p.id) },
+		])
+	);
+	private readonly stationTypeLookup = new StationTypes((id) => this.moduleInfos.get(id));
+	readonly factions = computed(() => {
+		const owners = new Set((this.saveMap()?.stations ?? []).map((x) => x.owner));
+		return [...owners]
+			.map((id) => ({ id, name: id === 'player' ? $localize`:faction:Player` : (this.factionService.getEntity(id)?.name ?? id) }))
+			.sort((a, b) => a.name.localeCompare(b.name));
+	});
+	private readonly construction = computed(() => {
+		const map = this.saveMap();
+		const result = new Map<string, Map<string, number>>();
+		if (!map) {
+			return result;
+		}
+		const calculator = new ConstructionFlowCalculator(this.wareService, this.modules, this.shipModels, this.equipment);
+		for (const station of map.stations) {
+			const flows = calculator.flows(station);
+			if (flows.length) {
+				result.set(station.code, new Map(flows.map((x) => [x.ware, x.built])));
+			}
+		}
+		return result;
+	});
+	readonly selectedSellerTypes = computed(() => new Set(TradeRouteQuery.types(this.filterModel().sellerTypes).split(',').filter(Boolean)));
+	readonly selectedBuyerTypes = computed(() => new Set(TradeRouteQuery.types(this.filterModel().buyerTypes).split(',').filter(Boolean)));
+	toggleType(side: 'seller' | 'buyer', id: string): void {
+		const key = side === 'seller' ? 'sellerTypes' : 'buyerTypes';
+		const selected = new Set(this[key === 'sellerTypes' ? 'selectedSellerTypes' : 'selectedBuyerTypes']());
+		if (selected.has(id)) {
+			selected.delete(id);
+		} else {
+			selected.add(id);
+		}
+		this.model.update((x) => ({ ...x, [key]: TradeRouteQuery.types([...selected].join(',')) }));
+	}
+	/** True when the seller type filter alone hides every route because it asks for shipyards or docks as sellers. */
+	readonly showBuyerHint = computed(() => {
+		const selected = this.selectedSellerTypes();
+		return (
+			this.result().total === 0 &&
+			selected.size > 0 &&
+			[...selected].every((x) => x === 'shipyard' || x === 'wharf')
+		);
+	});
+	/** True when the preset showing shipyard and dock construction demand is active. */
+	readonly shipyardDemandShown = computed(() => {
+		const model = this.filterModel();
+		return (
+			model.constructionOnly === true &&
+			model.sellerTypes === '' &&
+			TradeRouteQuery.types(model.buyerTypes) === 'shipyard,wharf'
+		);
+	});
+	/** Sets the filters to show shipyard and dock buyers' construction demand, keeping all other filters. */
+	showShipyardDemand(): void {
+		this.model.update((x) => ({
+			...x,
+			sellerTypes: '',
+			buyerTypes: TradeRouteQuery.types('shipyard,wharf'),
+			constructionOnly: true,
+		}));
+	}
+	/** Moves the selected seller types to the buyer types, to look for their construction demand instead. */
+	moveSellerTypesToBuyers(): void {
+		const sellers = this.selectedSellerTypes();
+		const buyers = this.selectedBuyerTypes();
+		this.model.update((x) => ({
+			...x,
+			sellerTypes: '',
+			buyerTypes: TradeRouteQuery.types([...buyers, ...sellers].join(',')),
+		}));
+	}
 
 	/** The cargo ships with their size and total hold. */
 	readonly ships = TradeShips.list(this.shipService.getEntities()).map((ship) => ({
@@ -85,6 +177,7 @@ export class TradeRoutesStore {
 		...new FilterLookups(this.sectorService, this.wareService),
 		// own ships load with the save, after the URL is read: their keys are kept until then
 		ship: (id) => this.ships.some((x) => x.id === id) || OwnShipList.isKey(id),
+		faction: (id) => id === 'player' || !!this.factionService.getEntity(id),
 	};
 
 	readonly model = signal<TradeRoutesModel>(
@@ -143,7 +236,12 @@ export class TradeRoutesStore {
 				hideHostile: model.hideHostile,
 				playerOnly: model.playerOnly,
 				bestPerOffer: model.bestPerOffer,
+				constructionOnly: model.constructionOnly,
 				hideIllegal: model.illegal === 'hide',
+				sellerFactions: model.sellerFaction ? [model.sellerFaction] : [],
+				buyerFactions: model.buyerFaction ? [model.buyerFaction] : [],
+				sellerTypes: TradeRouteQuery.types(model.sellerTypes).split(',').filter(Boolean),
+				buyerTypes: TradeRouteQuery.types(model.buyerTypes).split(',').filter(Boolean),
 			};
 		},
 		{
@@ -154,7 +252,12 @@ export class TradeRoutesStore {
 				a.hideHostile === b.hideHostile &&
 				a.playerOnly === b.playerOnly &&
 				a.bestPerOffer === b.bestPerOffer &&
-				a.hideIllegal === b.hideIllegal,
+				a.constructionOnly === b.constructionOnly &&
+				a.hideIllegal === b.hideIllegal &&
+				(a.sellerFactions ?? []).join(',') === (b.sellerFactions ?? []).join(',') &&
+				(a.buyerFactions ?? []).join(',') === (b.buyerFactions ?? []).join(',') &&
+				(a.sellerTypes ?? []).join(',') === (b.sellerTypes ?? []).join(',') &&
+				(a.buyerTypes ?? []).join(',') === (b.buyerTypes ?? []).join(','),
 		}
 	);
 	readonly result = computed<TradeRouteResult>(() => {
@@ -170,6 +273,8 @@ export class TradeRoutesStore {
 				ware: (id) => this.wareInfo(id),
 				ship: this.ship(),
 				filters: this.filters(),
+				stationType: (station) => this.stationTypeLookup.of(station),
+				built: (station, ware) => this.construction().get(station.code)?.get(ware),
 			},
 			this.cache()
 		);
@@ -183,6 +288,8 @@ export class TradeRoutesStore {
 			buyer: this.stationNames.label(route.buyer),
 			sellerSector: this.sectorName(route.seller.sector),
 			buyerSector: this.sectorName(route.buyer.sector),
+			sellerType: this.stationTypeLabel(route.seller),
+			buyerType: this.stationTypeLabel(route.buyer),
 		}))
 	);
 	/** The route named in the URL, else the first one. */
@@ -229,6 +336,11 @@ export class TradeRoutesStore {
 
 	sectorName(id: string): string {
 		return this.sectorService.getEntity(id)?.name ?? id;
+	}
+
+	stationTypeLabel(station: SaveStation): string {
+		const id = this.stationTypeLookup.of(station);
+		return STATION_TYPES.find((x) => x.id === id)?.label ?? id;
 	}
 
 	/** The station's amount of the route's ware: stock at the seller, demand at the buyer. */

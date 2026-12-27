@@ -20,11 +20,16 @@ export interface SavegameLoadState {
 
 export type SavegameLoadOutcome =
 	| { status: 'added' | 'replaced'; id: string }
-	/** a newer save of this playthrough is stored; nothing changed */
-	| { status: 'older'; id: string }
 	| { status: 'cancelled' }
 	| { status: 'busy' }
 	| { status: 'error'; code: SavegameErrorCode };
+
+/** All save points of one playthrough (game session), newest first. */
+export interface SavegameProfile {
+	/** the playthrough guid */
+	id: string;
+	saves: SavegameListItem[];
+}
 
 export type SavegameStatus = 'ok' | 'updating' | 'reload-needed';
 
@@ -41,6 +46,8 @@ export class SavegameStore {
 	private readonly failed = signal<ReadonlySet<string>>(new Set());
 	private readonly revision = signal(0);
 	private readonly activeSummary = signal<SavegameSummary | null>(null);
+	/** the save point before the active one in the same playthrough, with its data; null when there is none */
+	private readonly previousSummary = signal<SavegameSummary | null>(null);
 	private readonly loadingState = signal<SavegameLoadState | null>(null);
 	/** null until the repository is open */
 	private readonly persistentState = signal<boolean | null>(null);
@@ -59,7 +66,22 @@ export class SavegameStore {
 		const summary = this.activeSummary();
 		return summary && summary.id === this.activeId() ? summary : null;
 	});
+	/** Saves grouped by playthrough (guid), the newest playthrough first. */
+	readonly profiles: Signal<SavegameProfile[]> = computed(() => {
+		const profiles = new Map<string, SavegameProfile>();
+		for (const save of this.saves()) {
+			const profile = profiles.get(save.info.guid);
+			if (profile) {
+				profile.saves.push(save);
+			} else {
+				profiles.set(save.info.guid, { id: save.info.guid, saves: [save] });
+			}
+		}
+		return [...profiles.values()];
+	});
 	readonly loading: Signal<SavegameLoadState | null> = this.loadingState.asReadonly();
+	/** The previous save point of the active playthrough, with its data, for comparing two saves. */
+	readonly previous: Signal<SavegameSummary | null> = this.previousSummary.asReadonly();
 	readonly persistent: Signal<boolean | null> = this.persistentState.asReadonly();
 	readonly storage: Signal<{ usage: number; quota: number } | null> = this.storageState.asReadonly();
 
@@ -80,6 +102,27 @@ export class SavegameStore {
 			void this.repositoryReady.then((repository) => repository.get(id)).then(
 				(summary) => !stale && this.activeSummary.set(summary ?? null),
 				() => !stale && this.activeSummary.set(null),
+			);
+		});
+		effect((onCleanup) => {
+			const active = this.active();
+			const saves = this.saves();
+			let stale = false;
+			onCleanup(() => (stale = true));
+			if (!active || !this.repositoryReady) {
+				this.previousSummary.set(null);
+				return;
+			}
+			const before = saves
+				.filter((item) => item.info.guid === active.info.guid && item.id !== active.id && item.info.savedAt < active.info.savedAt)
+				.sort((a, b) => b.info.savedAt - a.info.savedAt)[0];
+			if (!before) {
+				this.previousSummary.set(null);
+				return;
+			}
+			void this.repositoryReady.then((repository) => repository.get(before.id)).then(
+				(summary) => !stale && this.previousSummary.set(summary ?? null),
+				() => !stale && this.previousSummary.set(null),
 			);
 		});
 		if (this.storedActive() !== null || LocalStorage.read<string>('savegames', '') === '1') {
@@ -106,7 +149,6 @@ export class SavegameStore {
 		}
 		this.loadingState.set({ fileName: file.name, read: 0, total: file.size });
 		this.cancelRequested = false;
-		let older: string | undefined;
 		try {
 			const repository = await this.ensureOpen();
 			if (this.cancelRequested) {
@@ -115,35 +157,24 @@ export class SavegameStore {
 			if (this.list() === null) {
 				await this.refresh(repository);
 			}
-			const stop = () => this.task?.cancel();
 			this.task = this.parser.parse(file, {
 				onProgress: (read, total) => this.loadingState.update((s) => s && { ...s, read, total }),
-				onInfo: (info) => {
-					const existing = this.list()?.find((s) => s.id === info.guid);
-					if (existing && info.savedAt < existing.info.savedAt) {
-						older = existing.id;
-						stop();
-					}
-				},
 			});
-			if (older !== undefined || this.cancelRequested) {
+			if (this.cancelRequested) {
 				this.task.cancel();
 			}
 			const parsed = await this.task.result;
-			if (older !== undefined) {
-				return { status: 'older', id: older };
-			}
-			// authoritative check right before saving: the early onInfo check is only an optimisation
-			const existing = await repository.get(parsed.info.guid);
-			if (existing && existing.info.savedAt > parsed.info.savedAt) {
-				return { status: 'older', id: existing.id };
-			}
+			// a re-loaded identical save point replaces its record; another save point of the playthrough is kept
+			const items = this.list() ?? (await repository.list());
+			const profile = items.filter((s) => s.info.guid === parsed.info.guid);
+			const existing = profile.find((s) => s.info.savedAt === parsed.info.savedAt);
+			const id = existing?.id ?? (profile.length ? `${parsed.info.guid}~${parsed.info.savedAt}` : parsed.info.guid);
 			const replaced = !!existing;
 			const stored = parsed.gzipCopy ?? file;
 			await this.writeSave(
 				repository,
 				{
-					id: parsed.info.guid,
+					id,
 					schemaVersion: SAVEGAME_SCHEMA_VERSION,
 					addedAt: Date.now(),
 					fileName: file.name,
@@ -155,11 +186,8 @@ export class SavegameStore {
 			);
 			await this.refresh(repository);
 			this.requestPersistence();
-			return { status: replaced ? 'replaced' : 'added', id: parsed.info.guid };
+			return { status: replaced ? 'replaced' : 'added', id };
 		} catch (error) {
-			if (older !== undefined) {
-				return { status: 'older', id: older };
-			}
 			if (error instanceof WorkerCancelled) {
 				return { status: 'cancelled' };
 			}

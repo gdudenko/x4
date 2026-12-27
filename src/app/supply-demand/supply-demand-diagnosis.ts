@@ -69,7 +69,7 @@ export class SupplyDemandDiagnosis {
 		}
 		const reason = row.mined
 			? $localize`Mining is not counted, so only the market tells.`
-			: $localize`Ship and station building is not counted, so only the market tells.`;
+			: $localize`Construction is not counted, so only the market tells.`;
 		const market =
 			diagnosis.kind === 'tight'
 				? $localize`Prices are high`

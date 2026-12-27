@@ -27,6 +27,7 @@ import type {
 import type { SaveLog } from './log/save-log-model';
 import type { SaveEmpire } from './empire/save-empire-model';
 import type { SaveForces } from './forces/save-forces-model';
+import type { SavegameSummary } from './savegame-model';
 import { SavegameStore } from './savegame-store';
 
 /**
@@ -42,6 +43,8 @@ export class ActiveSave {
 	private readonly sectorService = inject(SectorService);
 
 	readonly save = this.savegames.active;
+	/** The previous saved state of this playthrough, when one is stored. */
+	readonly previous = computed<SavegameSummary | null>(() => this.savegames.previous?.() ?? null);
 	readonly map = this.data<SaveMap>(MapExtractor.KEY);
 	readonly relations = this.data<SaveRelations>(RelationsExtractor.KEY);
 	readonly licences = this.data<SaveLicences>(LicencesExtractor.KEY);

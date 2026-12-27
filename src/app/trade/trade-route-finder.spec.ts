@@ -39,6 +39,41 @@ describe('trade route finder', () => {
 		expect(route.illegalSectors).toEqual([]);
 	});
 
+	it('filters sellers and buyers by faction and station type, and marks construction buyers', () => {
+		const seller = T.station('S1', 'a', [T.sell('ec', 10, 5000)], { owner: 'argon', modules: ['prod_gen_energycells'] });
+		const buyer = T.station('B1', 'c', [T.buy('ec', 16, 5000)], { owner: 'teladi', modules: ['buildmodule_gen_ships_l'] });
+		const types: Record<string, string> = { S1: 'factory', B1: 'shipyard' };
+		const input = (extra: Partial<TradeFilters>) =>
+			T.input([seller, buyer], {
+				stationType: (s) => types[s.code],
+				built: (s, ware) => (s === buyer && ware === 'ec' ? 1200 : undefined),
+				filters: filters(extra),
+			});
+		expect(TradeRouteFinder.find(input({})).routes[0].buyerBuilt).toBe(1200);
+		expect(TradeRouteFinder.find(input({ sellerTypes: ['factory'], buyerTypes: ['shipyard'] })).total).toBe(1);
+		expect(TradeRouteFinder.find(input({ sellerTypes: ['shipyard'] })).total).toBe(0);
+		expect(TradeRouteFinder.find(input({ buyerTypes: ['factory'] })).total).toBe(0);
+		expect(TradeRouteFinder.find(input({ sellerFactions: ['argon'], buyerFactions: ['teladi'] })).total).toBe(1);
+		expect(TradeRouteFinder.find(input({ sellerFactions: ['teladi'] })).total).toBe(0);
+		expect(TradeRouteFinder.find(input({ buyerFactions: ['argon'] })).total).toBe(0);
+	});
+
+	it('keeps only construction buyers when constructionOnly is set', () => {
+		const seller = T.station('S1', 'a', [T.sell('ec', 10, 5000)]);
+		const builder = T.station('B1', 'c', [T.buy('ec', 20, 5000)]);
+		const other = T.station('B2', 'c', [T.buy('ec', 16, 5000)]);
+		const input = (constructionOnly: boolean) =>
+			T.input([seller, builder, other], {
+				built: (s) => (s === builder ? 1200 : 0),
+				filters: filters({ constructionOnly }),
+			});
+		expect(TradeRouteFinder.find(input(false)).total).toBe(2);
+		const filtered = TradeRouteFinder.find(input(true));
+		expect(filtered.total).toBe(1);
+		expect(filtered.routes.length).toBe(1);
+		expect(filtered.routes[0].buyer).toBe(builder);
+	});
+
 	it('caps units by the hold', () => {
 		const routes = find([
 			T.station('S1', 'a', [T.sell('ec', 10, 5000)]),

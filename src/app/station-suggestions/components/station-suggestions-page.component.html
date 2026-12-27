@@ -13,9 +13,9 @@
 		@let save = store.save()!;
 		<app-station-suggestions-filters />
 		<p class="mt-3 text-sm text-fg-muted" i18n>
-			Built capacity (modules × recipes) at full inputs, not live stock ({{ save.info.saveName }},
-			{{ store.gameTime() }}). Demand from ship and station building is not counted: building materials are marked
-			with an asterisk. Mining is not counted, so mined resources are not suggested.
+			Built capacity (modules × recipes) at full inputs, plus the demand of the current ship and station build
+			orders, not live stock ({{ save.info.saveName }}, {{ store.gameTime() }}). Construction demand is included, so
+			building materials can be suggested too. Mining is not counted, so mined resources are not suggested.
 		</p>
 		<app-station-suggestions-help class="mt-3 block" />
 		<div class="mt-3 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

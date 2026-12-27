@@ -34,8 +34,8 @@ export class SupplyDemandMapComponent {
 	protected readonly reach = computed(() => this.store.mapMode() === 'reach');
 	/** The faction and player parts of the scope: what the colours count; the centre only outlines. */
 	private readonly counted = computed(() => {
-		const { faction, includePlayer } = this.store.scope();
-		return { faction, includePlayer };
+		const { faction, includePlayer, stationTypes } = this.store.scope();
+		return { faction, includePlayer, stationTypes };
 	});
 	/** Jumps the colour of a sector reaches: none in the local mode. */
 	private readonly reachJumps = computed(() => (this.reach() ? this.store.jumps() : 0));

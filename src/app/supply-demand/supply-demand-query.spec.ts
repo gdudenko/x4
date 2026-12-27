@@ -26,6 +26,7 @@ describe('SupplyDemandQuery', () => {
 				mined: '1',
 				hostile: '1',
 				map: 'reach',
+				types: 'shipyard,factory',
 			})
 		).toEqual({
 			scope: 'sector',
@@ -37,6 +38,7 @@ describe('SupplyDemandQuery', () => {
 			mined: true,
 			hideHostile: false,
 			map: 'reach',
+			types: 'shipyard,factory',
 		});
 		expect(read({ scope: 'faction', faction: 'argon' }).faction).toBe('argon');
 	});
@@ -62,6 +64,7 @@ describe('SupplyDemandQuery', () => {
 			mined: null,
 			hostile: null,
 			map: null,
+			types: null,
 		});
 		expect(SupplyDemandQuery.write({ ...SupplyDemandQuery.DEFAULTS, hideHostile: false }, lookups)['hostile']).toBe(
 			'1'

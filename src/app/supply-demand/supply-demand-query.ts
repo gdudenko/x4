@@ -1,5 +1,6 @@
 import type { ParamMap, Params } from '@angular/router';
 import { EconomyScopes } from '../economy/economy-scope';
+import { STATION_TYPES } from '../shared/services/constants';
 import { NumberRange, QueryParams } from '../shared/services/query-params';
 
 /** The filter form of the supply and demand page. */
@@ -22,6 +23,8 @@ export interface SupplyDemandModel {
 	hideHostile: boolean;
 	/** `local`: each sector by its own stations; `reach`: by the stations within the jumps around it */
 	map: string;
+	/** station type ids, comma separated; empty for all */
+	types: string;
 }
 
 /** What the URL values are checked against. */
@@ -48,6 +51,7 @@ export class SupplyDemandQuery {
 		mined: false,
 		hideHostile: true,
 		map: 'local',
+		types: '',
 	};
 	/** the values each number accepts */
 	static readonly RANGES = { jumps: { min: 0, integer: true } } satisfies Record<string, NumberRange>;
@@ -64,7 +68,16 @@ export class SupplyDemandQuery {
 			mined: params.get('mined') === '1',
 			hideHostile: params.get('hostile') !== '1',
 			map: QueryParams.oneOf(params, 'map', SupplyDemandQuery.MAP_MODES, defaults.map),
+			types: SupplyDemandQuery.types(params.get('types')),
 		};
+	}
+
+	/** Reads a comma separated list of station type ids, keeping known ones only, in the canonical order. */
+	static types(value: string | null | undefined): string {
+		const ids = new Set((value ?? '').split(',').filter(Boolean));
+		return STATION_TYPES.filter((x) => ids.has(x.id))
+			.map((x) => x.id)
+			.join(',');
 	}
 
 	/** Every filter param, null for a default (so a merge removes it). */
@@ -83,6 +96,7 @@ export class SupplyDemandQuery {
 			mined: model.mined ? '1' : null,
 			hostile: model.hideHostile ? null : '1',
 			map: QueryParams.unlessDefault(model.map, defaults.map),
+			types: model.types || null,
 		};
 	}
 

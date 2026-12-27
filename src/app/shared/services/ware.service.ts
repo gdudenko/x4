@@ -12,6 +12,7 @@ export class WareService extends EntityStore<Ware> {
 		energy: 30,
 		water: 40,
 		refined: 50,
+		condensate: 55,
 		agricultural: 60,
 		food: 70,
 		pharmaceutical: 80,

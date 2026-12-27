@@ -43,12 +43,6 @@ export default class SavegamesPageComponent {
 			case 'added':
 				this.store.select(outcome.id);
 				break;
-			case 'older':
-				this.notice.set({
-					type: 'warning',
-					text: $localize`A newer save of this game is already stored, so this one was skipped.`,
-				});
-				break;
 			case 'busy':
 				this.notice.set({ type: 'warning', text: $localize`Another save is still loading.` });
 				break;

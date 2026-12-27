@@ -27,8 +27,13 @@ function info(guid: string, savedAt: number): SavegameInfo {
 	};
 }
 
-function stored(id: string, savedAt: number, schemaVersion = 1): Omit<SavegameSummary, 'fileKept'> {
-	return { id, schemaVersion, addedAt: 1, fileName: `${id}.xml.gz`, fileSize: 3, info: info(id, savedAt), data: { old: true } };
+function stored(
+	id: string,
+	savedAt: number,
+	schemaVersion = SAVEGAME_SCHEMA_VERSION,
+	guid = id
+): Omit<SavegameSummary, 'fileKept'> {
+	return { id, schemaVersion, addedAt: 1, fileName: `${id}.xml.gz`, fileSize: 3, info: info(guid, savedAt), data: { old: true } };
 }
 
 function result(guid: string, savedAt: number, extra: Partial<ReadSavegameResult> = {}): ReadSavegameResult {
@@ -100,34 +105,47 @@ describe('SavegameStore', () => {
 		expect(store.loading()).toBeNull();
 	});
 
-	it('replaces the entry for a newer save of the same playthrough and keeps it active', async () => {
+	it('keeps a newer save of the same playthrough as another save point and keeps the old one active', async () => {
 		const { store, repository } = await setup(finishing(result('g1', 200)), [[stored('g1', 100), new Blob(['x'])]]);
 		store.select('g1');
-		expect(await store.load(file())).toEqual({ status: 'replaced', id: 'g1' });
-		expect(store.saves()).toHaveLength(1);
-		expect(store.saves()[0].info.savedAt).toBe(200);
+		expect(await store.load(file())).toEqual({ status: 'added', id: 'g1~200' });
+		expect(store.saves().map((s) => s.info.savedAt)).toEqual([200, 100]);
+		expect(store.profiles()).toHaveLength(1);
+		expect(store.profiles()[0].saves.map((s) => s.id)).toEqual(['g1~200', 'g1']);
 		expect(store.activeId()).toBe('g1');
-		expect((await repository.get('g1'))?.data).toEqual({ fresh: true });
-		await vi.waitFor(() => expect(store.active()?.info.savedAt).toBe(200));
+		expect((await repository.get('g1~200'))?.data).toEqual({ fresh: true });
+		expect((await repository.get('g1'))?.info.savedAt).toBe(100);
 	});
 
-	it('ignores an older save of a stored playthrough', async () => {
-		const cancelSpy = vi.fn();
-		const parser: ParseFn = (f, c) => {
-			const task = finishing(result('g1', 50))(f, c);
-			return {
-				result: task.result,
-				cancel: () => {
-					cancelSpy();
-					task.cancel();
-				},
-			};
-		};
-		const { store, repository } = await setup(parser, [[stored('g1', 100), undefined]]);
-		expect(await store.load(file())).toEqual({ status: 'older', id: 'g1' });
-		expect(cancelSpy).toHaveBeenCalled();
+	it('replaces the same save point when it is loaded again', async () => {
+		const { store, repository } = await setup(finishing(result('g1', 100, { data: { newer: true } })), [
+			[stored('g1', 100), new Blob(['x'])],
+		]);
+		expect(await store.load(file())).toEqual({ status: 'replaced', id: 'g1' });
+		expect(store.saves()).toHaveLength(1);
+		expect((await repository.get('g1'))?.data).toEqual({ newer: true });
+	});
+
+	it('keeps an older save point of a stored playthrough in its profile', async () => {
+		const { store, repository } = await setup(finishing(result('g1', 50)), [[stored('g1', 100), undefined]]);
+		expect(await store.load(file())).toEqual({ status: 'added', id: 'g1~50' });
+		expect(store.saves().map((s) => s.info.savedAt)).toEqual([100, 50]);
+		expect(store.profiles().map((p) => p.saves)).toHaveLength(1);
 		expect((await repository.get('g1'))?.info.savedAt).toBe(100);
-		expect(store.saves()[0].info.savedAt).toBe(100);
+		expect((await repository.get('g1~50'))?.info.savedAt).toBe(50);
+	});
+
+	it('loads the previous save point of the active save for comparing saves', async () => {
+		const { store } = await setup(finishing(result('g1', 200)), [
+			[stored('g1', 100), undefined],
+			[stored('g1~150', 150, SAVEGAME_SCHEMA_VERSION, 'g1'), undefined],
+		]);
+		expect(await store.load(file())).toEqual({ status: 'added', id: 'g1~200' });
+		store.select('g1~200');
+		await vi.waitFor(() => expect(store.active()?.info.savedAt).toBe(200));
+		await vi.waitFor(() => expect(store.previous()?.info.savedAt).toBe(150));
+		store.select('g1~150');
+		await vi.waitFor(() => expect(store.previous()?.info.savedAt).toBe(100));
 	});
 
 	it('adds a second playthrough as its own entry', async () => {
@@ -244,21 +262,23 @@ describe('SavegameStore', () => {
 		expect(parser).not.toHaveBeenCalled();
 	});
 
-	it('does not overwrite a newer save when loaded before the list is ready', async () => {
+	it('keeps the stored newer save point when an older one is loaded before the list is ready', async () => {
 		const { store, repository } = await setup(finishing(result('g1', 50)), [[stored('g1', 100), undefined]]);
-		expect(await store.load(file())).toEqual({ status: 'older', id: 'g1' });
+		expect(await store.load(file())).toEqual({ status: 'added', id: 'g1~50' });
 		expect((await repository.get('g1'))?.info.savedAt).toBe(100);
+		expect((await repository.get('g1~50'))?.info.savedAt).toBe(50);
 	});
 
-	it('does not overwrite a newer save when the parse finishes before cancel takes effect', async () => {
+	it('keeps both save points when the parse finishes before cancel takes effect', async () => {
 		const parser: ParseFn = (f, c) => {
 			const task = finishing(result('g1', 50))(f, c);
 			return { result: task.result, cancel: () => undefined };
 		};
 		const { store, repository } = await setup(parser, [[stored('g1', 100), undefined]]);
-		expect(await store.load(file())).toEqual({ status: 'older', id: 'g1' });
+		expect(await store.load(file())).toEqual({ status: 'added', id: 'g1~50' });
 		expect((await repository.get('g1'))?.info.savedAt).toBe(100);
 		expect((await repository.get('g1'))?.data).toEqual({ old: true });
+		expect((await repository.get('g1~50'))?.info.savedAt).toBe(50);
 	});
 
 	it('does not open the repository without the saves flag', async () => {

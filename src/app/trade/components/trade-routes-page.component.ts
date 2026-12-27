@@ -6,6 +6,7 @@ import { TradeRouteRow, TradeRoutesStore } from '../trade-routes-store';
 import { TradeRouteDetailsComponent } from './trade-route-details.component';
 import { TradeRouteFiltersComponent } from './trade-route-filters.component';
 import { Duration } from '../../core/format/duration';
+import { NumberFormats } from '../../core/format/number-formats';
 import { SavePageComponent } from '../../shared/components/save-page/save-page.component';
 
 /** Ranks the buy-here, sell-there trades of the active save by profit per minute. */
@@ -38,12 +39,17 @@ export default class TradeRoutesPageComponent {
 		{
 			on: (x) => !!x.otherBuyers,
 			label: (x) => $localize`:trade route marker:+${x.otherBuyers}:count: buyers`,
-			title: $localize`More stations buy this offer for less profit per minute; untick "Best sell per buy station" to list them`,
+			title: $localize`More stations buy this offer for less profit per minute; untick "Best buyer per sell offer" to list them`,
 		},
 		{
 			on: (x) => x.thin,
 			label: () => $localize`:trade route marker:thin`,
 			title: $localize`Less than a tenth of a full hold; the offer may be gone when you arrive`,
+		},
+		{
+			on: (x) => !!x.buyerBuilt,
+			label: () => $localize`:trade route marker:construction`,
+			title: $localize`The buyer needs this ware for its current ship or station build orders`,
 		},
 	];
 	private static readonly PRICE: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
@@ -60,6 +66,18 @@ export default class TradeRoutesPageComponent {
 			hidden: true,
 		},
 		this.stationColumn('buyer', $localize`Sell at`),
+		{
+			key: 'buyerBuilt',
+			caption: $localize`Buyer construction/h`,
+			type: 'number',
+			format: NumberFormats.WHOLE,
+			value: (x) => x.route.buyerBuilt ?? 0,
+			display: (x) => (x.route.buyerBuilt ? NumberFormats.format(x.route.buyerBuilt, NumberFormats.WHOLE) : '—'),
+			title: (x) =>
+				x.route.buyerBuilt
+					? $localize`The buyer needs this ware per hour for its current ship or station build orders`
+					: $localize`The buyer does not build with this ware right now`,
+		},
 		{
 			key: 'sellPrice',
 			caption: $localize`Sell price`,

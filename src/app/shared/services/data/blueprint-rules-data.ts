@@ -100,6 +100,8 @@ export const BlueprintRules = {
     'ship_tel_xs_police_02_a',
     'ship_tel_xs_police_03_a',
     'ship_ter_xs_police_01_a',
+    'ship_tfm_xl_carrier_01_a',
+    'ship_tfm_xl_carrier_02_a',
     'ship_xen_l_terraformer_01_a',
     'ship_xen_m_corvette_01_a',
     'ship_xen_m_corvette_02_a',

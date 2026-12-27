@@ -46,7 +46,7 @@ export interface SectorStationGroup {
 	styleUrl: './sector-stations.component.css',
 })
 export class SectorStationsComponent {
-	readonly sector = input.required<string>();
+	readonly sector = input('');
 	/** Code (or game start id) of the selected station; the first station when unset or unknown. */
 	readonly selected = model<string>();
 

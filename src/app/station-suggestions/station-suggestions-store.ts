@@ -8,11 +8,14 @@ import type { PlacementOptions, PlacementResult } from '../economy/placement-mod
 import { PlacementRanking } from '../economy/placement-ranking';
 import { PlacementRecipes } from '../economy/placement-recipes';
 import { WareClasses } from '../economy/ware-classes';
+import type { SaveMap } from '../savegame/map/save-map-model';
 import { ActiveSave } from '../savegame/active-save';
+import { EquipmentService } from '../shared/services/equipment.service';
 import { FilterLookups } from '../shared/services/filter-lookups';
 import type { WareGroup } from '../shared/services/model/model';
 import { ModuleService } from '../shared/services/module.service';
 import { ShipListService } from '../shared/services/ship-list.service';
+import { ShipService } from '../shared/services/ship.service';
 import { SectorService } from '../shared/services/universe.service';
 import { WareService } from '../shared/services/ware.service';
 import {
@@ -33,7 +36,9 @@ export class StationSuggestionsStore {
 	private readonly sectorService = inject(SectorService);
 	private readonly wareService = inject(WareService);
 	private readonly moduleService = inject(ModuleService);
-	private readonly shipService = inject(ShipListService);
+	private readonly shipListService = inject(ShipListService);
+	private readonly shipService = inject(ShipService);
+	private readonly equipmentService = inject(EquipmentService);
 
 	readonly save = this.activeSave.save;
 	readonly saveMap = this.activeSave.map;
@@ -51,10 +56,19 @@ export class StationSuggestionsStore {
 		}
 		const building = WareClasses.GAME_BUILDING;
 		const sectors = this.sectorService.getEntities();
-		const economy = new Economy(map, this.wareService, this.moduleService, sectors, building);
+		const economy = new Economy(
+			map,
+			this.wareService,
+			this.moduleService,
+			sectors,
+			building,
+			this.shipService,
+			this.equipmentService,
+			this.history()
+		);
 		const recipes = new PlacementRecipes(this.wareService, this.moduleService);
-		// all building materials are marked: the demand of ship and station building is not counted for any of them
-		const materials = new Set([...building.only, ...building.partly]);
+		// construction demand from the current build orders is counted in the economy now, so building materials keep
+		// their capacity diagnosis; no material needs the old "not counted" mark
 		return new PlacementContext(
 			economy,
 			this.wareService,
@@ -62,10 +76,22 @@ export class StationSuggestionsStore {
 			sectors,
 			map,
 			this.relations(),
-			materials,
-			this.shipService.getEntities()
+			new Set(),
+			this.shipListService.getEntities()
 		);
 	});
+	/** The earlier save of the same playthrough, when the profile has one saved before this save. */
+	private history() {
+		const current = this.save();
+		const previous = this.activeSave.previous?.();
+		if (!current || !previous || previous.info.gameTime >= current.info.gameTime) {
+			return undefined;
+		}
+		const old = previous.data?.['map'] as { stations?: SaveMap['stations'] } | undefined;
+		return old?.stations
+			? { since: previous.info.gameTime, until: current.info.gameTime, stations: old.stations }
+			: undefined;
+	}
 	/** The wares a factory can be suggested for, by name. */
 	readonly wares = computed(() =>
 		(this.context()?.candidates() ?? [])
@@ -147,7 +173,7 @@ export class StationSuggestionsStore {
 		this.result().spots.map((x) => ({
 			...x,
 			key: StationSuggestionTexts.key(x.ware, x.sector),
-			name: this.wareName(x.ware) + (x.building ? '*' : ''),
+			name: this.wareName(x.ware),
 			sectorName: this.sectorName(x.sector),
 			group: this.wareService.getEntity(x.ware)?.group?.id ?? '',
 			contributors: StationSuggestionTexts.contributors(x.targets, (id) => this.sectorName(id)),
@@ -232,7 +258,7 @@ export class StationSuggestionsStore {
 	}
 
 	shipName(id: string): string {
-		return this.shipService.getEntity(id)?.name ?? id;
+		return this.shipListService.getEntity(id)?.name ?? id;
 	}
 
 	wareName(id: string): string {

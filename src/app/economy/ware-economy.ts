@@ -6,6 +6,9 @@ import type { WareClass } from './ware-classes';
 interface Accumulator {
 	produced: number;
 	consumed: number;
+	built: number;
+	builtObserved: number;
+	observed: boolean;
 	producers: number;
 	consumers: number;
 	stock: number;
@@ -31,7 +34,18 @@ export class WareEconomies {
 		const get = (ware: string) => {
 			let item = wares.get(ware);
 			if (!item) {
-				item = { produced: 0, consumed: 0, producers: 0, consumers: 0, stock: 0, wanted: 0, sellValue: 0 };
+				item = {
+					produced: 0,
+					consumed: 0,
+					built: 0,
+					builtObserved: 0,
+					observed: false,
+					producers: 0,
+					consumers: 0,
+					stock: 0,
+					wanted: 0,
+					sellValue: 0,
+				};
 				wares.set(ware, item);
 			}
 			return item;
@@ -42,6 +56,11 @@ export class WareEconomies {
 				const item = get(flow.ware);
 				item.produced += flow.produced;
 				item.consumed += flow.consumed;
+				item.built += flow.built ?? 0;
+				if (flow.builtObserved !== undefined) {
+					item.observed = true;
+					item.builtObserved += flow.builtObserved;
+				}
 				item.producers += flow.produced > 0 ? 1 : 0;
 				item.consumers += flow.consumed > 0 ? 1 : 0;
 			}
@@ -71,12 +90,15 @@ export class WareEconomies {
 			const net = item.produced - item.consumed;
 			const priceIndex = item.stock > 0 && price > 0 ? (item.sellValue / item.stock / price) * 100 : undefined;
 			const { mined, building, partlyBuilding } = classOf(ware);
-			const marketBased = mined || building;
+			// construction demand is counted in consumed, so only mined wares lack a capacity
+			const marketBased = mined;
 			const balance = mined ? 0 : SectorBalances.ratio({ produced: item.produced, consumed: item.consumed, net });
 			rows.push({
 				ware,
 				produced: item.produced,
 				consumed: item.consumed,
+				built: item.built,
+				builtObserved: item.observed ? item.builtObserved : undefined,
 				net,
 				balance,
 				value: mined ? 0 : net * price,

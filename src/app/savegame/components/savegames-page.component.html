@@ -46,18 +46,25 @@
 	</div>
 </div>
 
-@if (store.saves().length > 0) {
-	<div class="mt-4 grid gap-4 lg:grid-cols-2">
-		@for (save of store.saves(); track save.id) {
-			<app-savegame-card
-				[save]="save"
-				[active]="save.id === store.activeId()"
-				[status]="store.status(save.id)"
-				(activate)="store.select(save.id)"
-				(remove)="remove(save)"
-			/>
-		}
-	</div>
+@if (store.profiles().length > 0) {
+	@for (profile of store.profiles(); track profile.id) {
+		<section class="mt-4" [attr.data-profile]="profile.id">
+			<h3 class="mb-2 text-sm font-semibold text-fg-muted">
+				{{ profile.saves[0].info.playerName }} ({{ profile.saves.length }})
+			</h3>
+			<div class="grid gap-4 lg:grid-cols-2">
+				@for (save of profile.saves; track save.id) {
+					<app-savegame-card
+						[save]="save"
+						[active]="save.id === store.activeId()"
+						[status]="store.status(save.id)"
+						(activate)="store.select(save.id)"
+						(remove)="remove(save)"
+					/>
+				}
+			</div>
+		</section>
+	}
 } @else {
 	<p class="mt-4 text-fg-muted" i18n>No saves loaded yet.</p>
 }

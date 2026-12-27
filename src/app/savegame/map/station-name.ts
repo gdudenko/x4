@@ -49,6 +49,9 @@ export class StationNamer {
 				return resolved;
 			}
 		}
+		if (station.macro.startsWith('buildstorage')) {
+			return [tables.factionShort(station.owner), station.code].filter(Boolean).join(' ');
+		}
 		const ids = StationTypes.moduleIds(station);
 		const infos = ids.map((id) => tables.module(id));
 		if (station.owner !== 'player') {
