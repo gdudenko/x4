@@ -1,0 +1,8 @@
+services:
+  site:
+    build: .
+    image: x4-ru-site:local
+    container_name: x4-ru-site
+    ports:
+      - "8099:80"
+    restart: unless-stopped

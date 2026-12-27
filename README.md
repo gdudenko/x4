@@ -1,93 +1,163 @@
-# X4: Foundations Utilities & Database
+# X4: Foundations — русская база знаний и планировщик
 
-[www.x4-game.com](http://www.x4-game.com)
+Веб-приложение по **X4: Foundations** и всем дополнениям: база игровых данных, калькулятор станций,
+карта галактики, чтение сохранений и торговые инструменты. Интерфейс и игровые тексты — на русском,
+всё считается в браузере, сохранения никуда не отправляются.
 
-A free, ad-free web app for **X4: Foundations** and its DLCs (Split Vendetta, Cradle of Humanity, Tides of Avarice,
-Kingdom End, Timelines, Hyperion Pack, Envoy Pack). It has a game database, planning tools and a savegame reader,
-and runs entirely in the browser.
+Это форк [crissian/x4](https://github.com/crissian/x4) с русской локализацией и учётом спроса
+на постройку кораблей и станций. Запускается на локальном сервере в Docker и открывается по адресу
+`http://localhost:8099/`.
 
-## Features
+## Что умеет
 
-### Tools
+### Инструменты
 
-- **Station Calculator**: plan a station's modules and see its production and consumption balance, workforce and
-  building costs. Share a plan as a link, or open one of your own stations from a loaded save.
-- **Galaxy Map**: the clusters and sectors of the universe, with stations, resources, heat maps and trade routes. A
-  loaded save adds your own assets and what you have discovered.
+- **Калькулятор станций** — соберите станцию из модулей и увидите производство, потребление, рабочих,
+  стоимость постройки и баланс энергии. Планом можно поделиться ссылкой или открыть в нём свою станцию
+  из загруженного сохранения.
+- **Карта галактики** — кластеры и сектора, станции, ресурсы, тепловые карты, силы фракций и торговые
+  маршруты. Положение объектов совпадает с игровой картой X4. Сохранение добавляет ваши станции,
+  корабли и открытые сектора.
 
-### Database
+### База данных
 
-- **Items**: wares, production chains, station modules, ships, equipment and equipment mods.
-- **World**: races, factions, sectors, terraforming and diplomacy (agent actions, events, gifts and ranks).
-- **Progress**: research and game starts.
+- **Предметы**: товары и производственные цепочки, модули станций, корабли, оборудование и моды.
+- **Мир**: расы, фракции, сектора, терраформирование, дипломатия.
+- **Прогресс**: исследования и старты игры.
 
-### Economy (needs a loaded save)
+### Экономика по сохранению
 
-- **Trade Routes**: profitable routes for your traders from the stations in your save.
-- **Supply & Demand**: where wares are bought and sold, and the best offers.
-- **Station Suggestions**: sectors where a new station would do well.
+- **Торговые маршруты** — прибыльные рейсы для ваших торговцев по предложениям станций из сохранения.
+  Фильтры по фракциям и типам станций (отдельно продавцы и покупатели), грузовик, дальность,
+  запрещённые товары и враждебные фракции.
+- **Спрос и предложение** — где товар покупают и продают, кто производит и потребляет, какая цена
+  и дефицит. Есть разбивка по фракциям и типам станций, скрытие добываемых ресурсов.
+- **Рекомендации по станциям** — сектора, где новая станция будет востребована, с оценкой дохода.
 
-### My Save
+### Спрос на постройку — главное отличие форка
 
-- **Savegames**: drop an `.xml.gz` or `.xml` save to load it. Saves are parsed in a web worker and stay in your
-  browser; nothing is uploaded. On Windows they are in `Documents\Egosoft\X4\<id>\save\` (sometimes under
-  `OneDrive\Documents\...`).
-- **Empire**: your ships, stations, fleets and their orders, with the production balance of your stations.
-- **Blueprints**: which blueprints you own, and where to buy or earn the rest.
-- **Event Log**: your save's logbook, with losses and other events.
+Заказы на постройку кораблей и модулей станций (`buildship` и `expand`) из сохранения превращаются
+в поток товаров в час. Этот спрос учитывается везде:
 
-### Languages
+- в **«Торговых маршрутах»** — колонка «Стройка у покупателя/ч» и маркер «стройка», отдельный фильтр
+  «Только спрос на постройку» (`?building=1`) и кнопка «Показать спрос верфей и доков на постройку»:
+  верфи и доки не продают, они покупают материалы, поэтому искать их надо среди покупателей;
+- в **«Спросе и предложении»** — колонки «Стройка/ч» (по текущим заказам) и «Стройка (факт)/ч»
+  (по разнице между двумя сохранениями одного профиля), спрос включён в потребление и баланс;
+- в **«Рекомендациях по станциям»** — при оценке сектора учитывается, что рядом строят корабли и станции.
 
-The interface and game texts are available in English, Čeština, Deutsch, Español, Français, Italiano, 日本語, 한국어,
-Polski, Português (Brasil), Türkçe, 简体中文 and 繁體中文.
+Типы станций распознаются по модулям: верфь, док, док оборудования, торговая станция, орбитальная
+станция, пиратская база, склад стройки, завод и прочее.
 
-### Data for language models
+### Моё сохранение
 
-The production build also publishes an [`llms.txt`](https://llmstxt.org), markdown pages for ships, equipment, wares,
-modules, sectors and factions, and JSON exports of the game data.
+- **Сохранения** — перетащите файл `.xml.gz` или `.xml`. Сохранение разбирается в web worker и остаётся
+  в браузере (IndexedDB); на сервер ничего не уходит. На Windows файлы лежат в
+  `Documents\Egosoft\X4\<id>\save\` (иногда в `OneDrive\Documents\...`).
+- **Империя** — ваши корабли, станции, флоты и приказы, баланс производства станций.
+- **Чертежи** — что уже открыто и где купить или получить остальное.
+- **Журнал событий** — логбук сохранения, потери и другие события.
 
-## Development
+### Языки
 
-Built with [Angular](https://angular.dev) 22, TypeScript, [Tailwind CSS](https://tailwindcss.com) 4 and
-[Lucide](https://lucide.dev) icons. Requires Node.js 22.22+, 24.15+ or 26+.
+По умолчанию — русский. Названия и описания товаров, модулей, кораблей, секторов, фракций и
+оборудования переведены; названия дополнений остаются английскими. Язык переключается в шапке сайта,
+остальные языки оригинала сохранены.
+
+### Данные для языковых моделей
+
+Сборка дополнительно публикует `llms.txt`, markdown-страницы кораблей, оборудования, товаров,
+модулей, секторов и фракций, а также JSON-выгрузки игровых данных.
+
+## Быстрый старт в Docker
+
+Нужен только Docker с плагином Compose.
 
 ```bash
-npm install
-npm start          # dev server on http://localhost:4200
-npm test           # unit tests (Vitest)
-npm run lint       # ESLint
-npm run build      # production build into dist/x4-new, then the LLM export
-npm run llm        # only the LLM export (llms.txt, markdown and JSON) into the build output
+git clone https://github.com/gdudenko/x4.git
+cd x4
+docker compose up -d --build
 ```
 
-### Project layout
+Сайт откроется на [http://localhost:8099/](http://localhost:8099/). Первая сборка занимает
+5–10 минут: внутри образа ставятся зависимости и собирается Angular-приложение, дальше используется
+готовый образ.
 
-| Path                            | Contents                                                              |
-| ------------------------------- | --------------------------------------------------------------------- |
-| `src/app/<feature>`             | one folder per page or tool (station, map, ship, trade, savegame, …)  |
-| `src/app/shared/services/data`  | the game data as TypeScript: wares, modules, ships, sectors, …        |
-| `src/app/shared/components`     | shared UI: data grid, searchable select, tabs, modal, …               |
-| `src/assets/i18n/<lang>`        | translated game texts, one JSON file per data file                    |
-| `src/locale`                    | translated interface texts (`ng extract-i18n` writes `messages.json`) |
-| `scripts/llm`                   | the `llms.txt`, markdown and JSON export                              |
-| `scripts/check-*.mts`           | dev checks of the save reader: `npx -y tsx scripts/check-savegame.mts <save.xml.gz>` |
+Обновление после `git pull`:
 
-### Translations
+```bash
+docker compose up -d --build
+```
 
-Interface texts are marked with `i18n` attributes and `$localize`. Run `npx ng extract-i18n` to regenerate
-`src/locale/messages.json`, then add the new texts to each `messages.<lang>.json`.
+Остановить и удалить контейнер:
 
-## Contributing
+```bash
+docker compose down
+```
 
-Issues and pull requests are welcome. Please run `npm test` and `npm run lint` before opening a pull request.
+Без Compose:
 
-## Support
+```bash
+docker build -t x4-ru-site:local .
+docker run -d --name x4-ru-site --restart unless-stopped -p 8099:80 x4-ru-site:local
+```
 
-If you'd like to support development, you can [buy me a coffee](https://www.buymeacoffee.com/crissian) or
-[become a patron](https://www.patreon.com/crissianx).
+Порт меняется в `docker-compose.yml` (`8099:80`) или во флаге `-p`. Если контейнер с именем
+`x4-ru-site` уже существует от старой установки, удалите его: `docker rm -f x4-ru-site`.
 
-## License
+## Разработка
 
-[MIT](LICENSE) © 2019-2026 Cristian Odea
+Нужен Node.js 22.22+, 24.15+ или 26+. Стек: Angular 22, TypeScript, Tailwind CSS 4, Lucide.
 
-X4: Foundations is a trademark of Egosoft. This project is not affiliated with or endorsed by Egosoft.
+```bash
+npm ci
+npm start          # дев-сервер на http://localhost:4200
+npm test           # юнит-тесты (Vitest)
+npm run lint       # ESLint
+npm run build      # продакшн-сборка в dist/x4-new и выгрузка для LLM
+npm run llm        # только llms.txt, markdown и JSON
+```
+
+### Структура проекта
+
+| Путь                           | Что внутри                                                             |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `src/app/<раздел>`             | страница или инструмент: station, map, trade, supply-demand, savegame… |
+| `src/app/shared/services/data` | игровые данные на TypeScript: товары, модули, корабли, сектора…        |
+| `src/app/shared/components`    | общие компоненты: таблица, поиск, вкладки, модальные окна              |
+| `src/assets/i18n/<язык>`       | переведённые игровые тексты, по JSON-файлу на файл данных              |
+| `src/locale`                   | переводы интерфейса (`messages.json`, `messages.ru.json`)              |
+| `scripts/llm`                  | выгрузка `llms.txt`, markdown и JSON                                   |
+| `serve/nginx.conf`             | конфиг nginx внутри Docker-образа                                      |
+| `Dockerfile`, `docker-compose.yml` | сборка и запуск сайта на локальном сервере                         |
+
+### Локализация
+
+Тексты интерфейса помечены атрибутами `i18n` и вызовами `$localize`. После правок:
+
+```bash
+npx ng extract-i18n       # обновляет src/locale/messages.json
+```
+
+Новые строки добавляются в `src/locale/messages.ru.json` (и в остальные `messages.<lang>.json`).
+Непереведённая строка показывается по-английски. Игровые тексты лежат в `src/assets/i18n/ru/`.
+
+## Приватность
+
+У сайта нет бэкенда и базы данных. Сохранения разбираются в браузере в web worker и хранятся
+в IndexedDB; на сервер уходит только запрос статики. Чтобы удалить загруженные сохранения,
+удалите их на странице «Сохранения» или очистите данные сайта в браузере.
+
+## Лицензия
+
+[MIT](LICENSE) © 2019–2026 Cristian Odea — оригинальный проект
+[crissian/x4](https://github.com/crissian/x4). Изменения этого форка распространяются по той же
+лицензии.
+
+X4: Foundations — торговая марка Egosoft. Проект не связан с Egosoft и не одобрен ею.
+
+---
+
+English: a fork of [crissian/x4](https://github.com/crissian/x4) with a full Russian interface and
+game texts, construction demand from ship and station build orders, and a Docker image for a local
+server (`docker compose up -d --build`, http://localhost:8099/).

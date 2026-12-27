@@ -1,0 +1,13 @@
+.git
+.gitignore
+.github
+.vscode
+.vs
+.freebuff
+.tmp-save
+.angular
+node_modules
+dist
+docs
+coverage
+*.log
