@@ -7,10 +7,11 @@ import type { SaveTradeIndex, SaveTradeRow } from '../../savegame/map/save-trade
 import { DataGridComponent, GridColumn } from '../../shared/components/data-grid/data-grid.component';
 import { FactionService } from '../../shared/services/faction.service';
 import { SectorService } from '../../shared/services/universe.service';
+import { NumberFormats } from '../../core/format/number-formats';
 
 /**
- * The known stations of the active save that sell or buy a ware: the "Stations in your save" tab of a ware. The index and the naming tables load in their
- * own chunk, only once a save with map data is active.
+ * Every station of the active save that sells or buys a ware, discovered or not: the "Stations in your save" tab of a ware.
+ * The index and the naming tables load in their own chunk, only once a save with map data is active.
  */
 @Component({
 	selector: 'app-save-ware-trade',
@@ -18,6 +19,8 @@ import { SectorService } from '../../shared/services/universe.service';
 	templateUrl: './save-ware-trade.component.html',
 })
 export class SaveWareTradeComponent {
+	private static readonly PRICE: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+
 	readonly ware = input.required<string>();
 
 	private readonly factions = inject(FactionService);
@@ -69,9 +72,16 @@ export class SaveWareTradeComponent {
 			key: 'price',
 			caption: $localize`Price`,
 			type: 'number',
-			format: { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+			format: SaveWareTradeComponent.PRICE,
+			display: (row) =>
+				row.price == null ? '—' : NumberFormats.format(row.price, SaveWareTradeComponent.PRICE),
 		},
-		{ key: 'amount', caption: $localize`Amount`, type: 'number' },
+		{
+			key: 'amount',
+			caption: $localize`Amount`,
+			type: 'number',
+			display: (row) => (row.amount == null ? '—' : NumberFormats.whole(row.amount)),
+		},
 	];
 	protected readonly trackRow = (row: SaveTradeRow) => row;
 }

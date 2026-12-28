@@ -1,6 +1,6 @@
 @if (lists(); as lists) {
 	<p class="mb-3 text-sm text-fg-muted" i18n>
-		Prices and amounts as of the save time. Only stations you have discovered are listed.
+		Prices and amounts as of the save time. All stations from the save are listed, including undiscovered ones.
 	</p>
 	@for (list of lists; track list.sell) {
 		<h6 class="mb-1" [class.mt-4]="!$first">
@@ -17,9 +17,9 @@
 				[trackBy]="trackRow"
 			/>
 		} @else if (list.sell) {
-			<p class="text-sm text-fg-muted" i18n>No known station sells this ware.</p>
+			<p class="text-sm text-fg-muted" i18n>No station sells this ware.</p>
 		} @else {
-			<p class="text-sm text-fg-muted" i18n>No known station buys this ware.</p>
+			<p class="text-sm text-fg-muted" i18n>No station buys this ware.</p>
 		}
 	}
 } @else {

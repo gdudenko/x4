@@ -9,16 +9,17 @@ export interface SaveTradeRow {
 	owner: string;
 	sector: string;
 	sectorName: string;
-	/** Cr */
-	price: number;
-	amount: number;
+	/** Cr; undefined when the save has no known price */
+	price?: number;
+	/** undefined when the save has no known amount */
+	amount?: number;
 	playerOnly: boolean;
 }
 
 export interface SaveWareTrade {
-	/** cheapest first */
+	/** cheapest first, rows without a price last */
 	sellers: SaveTradeRow[];
-	/** highest price first */
+	/** highest price first, rows without a price last */
 	buyers: SaveTradeRow[];
 }
 
@@ -28,13 +29,16 @@ export interface SaveTradeNames {
 	sector(id: string): string;
 }
 
-/** The offers of the known stations of a save by ware. Loaded lazily with the save code it uses. */
+/**
+ * The offers of every station of a save by ware, discovered or not. Loaded lazily with the save code it uses.
+ * Stations without trade offers have no rows: the save does not say what they trade.
+ */
 export class SaveTradeIndex {
 	private readonly byWare = new Map<string, SaveWareTrade>();
 
 	constructor(map: SaveMap, namer: StationNamer, names: SaveTradeNames) {
 		for (const station of map.stations) {
-			if (!station.known || !station.offers?.length) {
+			if (!station.offers?.length) {
 				continue;
 			}
 			const base = {
@@ -46,19 +50,37 @@ export class SaveTradeIndex {
 			};
 			for (const offer of station.offers) {
 				const trade = this.trade(offer.ware);
-				const row = { ...base, price: offer.price, amount: offer.amount, playerOnly: !!offer.playerOnly };
+				const row: SaveTradeRow = {
+					...base,
+					price: offer.price,
+					amount: offer.amount,
+					playerOnly: !!offer.playerOnly,
+				};
 				(offer.sell ? trade.sellers : trade.buyers).push(row);
 			}
 		}
 		for (const trade of this.byWare.values()) {
-			trade.sellers.sort((a, b) => a.price - b.price);
-			trade.buyers.sort((a, b) => b.price - a.price);
+			trade.sellers.sort(SaveTradeIndex.byPrice(1));
+			trade.buyers.sort(SaveTradeIndex.byPrice(-1));
 		}
 	}
 
-	/** The sellers and buyers of a ware; empty lists when no known station trades it. */
+	/** The sellers and buyers of a ware; empty lists when no station trades it. */
 	forWare(ware: string): SaveWareTrade {
 		return this.byWare.get(ware) ?? { sellers: [], buyers: [] };
+	}
+
+	/** Orders rows by price; rows without a price go last in either direction. */
+	private static byPrice(direction: 1 | -1): (a: SaveTradeRow, b: SaveTradeRow) => number {
+		return (a, b) => {
+			if (a.price == null) {
+				return b.price == null ? 0 : 1;
+			}
+			if (b.price == null) {
+				return -1;
+			}
+			return (a.price - b.price) * direction;
+		};
 	}
 
 	private trade(ware: string): SaveWareTrade {

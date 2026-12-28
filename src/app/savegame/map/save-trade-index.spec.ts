@@ -34,12 +34,15 @@ describe('SaveTradeIndex', () => {
 				],
 			}),
 			station('HIDDEN', { known: false, offers: [{ ware: 'energycells', sell: true, price: 1, amount: 1 }] }),
+			// an undiscovered station with no trade offers has no rows in any ware list
+			station('EMPTY', { known: false }),
 		],
 	};
 
-	it('lists the known sellers cheapest first and the buyers highest price first', () => {
+	it('lists sellers cheapest first and buyers highest price first', () => {
 		const index = new SaveTradeIndex(map, namer, names);
 		expect(index.forWare('energycells').sellers.map((x) => [x.id, x.price])).toEqual([
+			['HIDDEN', 1],
 			['B', 14],
 			['A', 18],
 		]);
@@ -56,7 +59,30 @@ describe('SaveTradeIndex', () => {
 		});
 	});
 
-	it('gives empty lists for a ware no known station trades', () => {
+	it('includes undiscovered stations in the sellers and buyers of a ware', () => {
+		const index = new SaveTradeIndex(map, namer, names);
+		expect(index.forWare('energycells').sellers.map((x) => x.id)).toContain('HIDDEN');
+		expect(index.forWare('energycells').sellers.find((x) => x.id === 'HIDDEN')).toMatchObject({
+			station: 'Station HIDDEN',
+			price: 1,
+			amount: 1,
+		});
+	});
+
+	it('gives empty lists for a ware no station trades', () => {
 		expect(new SaveTradeIndex(map, namer, names).forWare('ore')).toEqual({ sellers: [], buyers: [] });
+	});
+
+	it('keeps rows without a price last when sorting', () => {
+		const rows: SaveStation[] = [
+			station('NO_PRICE', {
+				offers: [{ ware: 'energycells', sell: true, price: undefined as unknown as number, amount: 5 }],
+			}),
+			station('CHEAP', { offers: [{ ware: 'energycells', sell: true, price: 10, amount: 5 }] }),
+			station('DEAR', { offers: [{ ware: 'energycells', sell: true, price: 20, amount: 5 }] }),
+		];
+		const index = new SaveTradeIndex({ ...map, stations: rows }, namer, names);
+		expect(index.forWare('energycells').sellers.map((x) => x.id)).toEqual(['CHEAP', 'DEAR', 'NO_PRICE']);
+		expect(index.forWare('energycells').sellers[2].price).toBeUndefined();
 	});
 });
